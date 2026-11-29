@@ -27,7 +27,7 @@ for(const width of [390,1440])test(`customer accounts stay in super-app and driv
  await expect(accounts).toContainText('مشهد');await expect(accounts).toContainText('بخش مرکزی');
  await page.getByRole('button',{name:'مدیریت حساب و فعالیت',exact:true}).click();const dialog=page.getByRole('dialog');
  await expect(dialog.getByText('امدادگر اپلیکیشن نمونه',{exact:true})).toBeVisible();
- await dialog.getByLabel('علت تغییر وضعیت').fill('درخواست پشتیبانی');await dialog.getByRole('button',{name:'غیرفعال کردن حساب',exact:true}).click();await expect(dialog.getByRole('button',{name:'فعال کردن حساب',exact:true})).toBeVisible();
+ await dialog.getByRole('button',{name:'حساب و امنیت',exact:true}).click();await dialog.getByLabel('علت تغییر وضعیت').fill('درخواست پشتیبانی');await dialog.getByRole('button',{name:'غیرفعال کردن حساب',exact:true}).click();await expect(dialog.getByRole('button',{name:'فعال کردن حساب',exact:true})).toBeVisible();
  await dialog.getByLabel('علت تغییر رمز').fill('تغییر رمز آزمایشی');await dialog.getByLabel('رمز جدید').fill('test-new-password123');await dialog.getByRole('button',{name:'ثبت رمز جدید و خروج نشست‌های قبلی'}).click();await expect(dialog.getByLabel('رمز جدید')).toHaveValue('');
  await dialog.getByRole('button',{name:'بستن',exact:true}).click();
  await page.screenshot({path:`performance-results/rescuer-app-accounts-${width}.png`,fullPage:true});
