@@ -4,6 +4,7 @@ for(const actorRole of ['admin','operator'])for(const targetRole of ['CUSTOMER',
  await page.addInitScript(user=>{localStorage.setItem('kcrm.token','fixture');localStorage.setItem('kcrm.user',JSON.stringify(user));},actor);
  await page.route('**/api/**',r=>{const p=new URL(r.request().url()).pathname;const list=(items:unknown[])=>r.fulfill({json:{items,pagination:{page:1,limit:20,total:items.length,totalPages:1},summary:{total:0,active:0,garages:0}}});
   if(p.endsWith('/auth/me'))return r.fulfill({json:{user:actor}});
+  if(p==='/api/rescuers')return list(removed?[]:[{id:1,fullName:target.fullName,phone:target.phone,workType:'onsite_repair',isActive:true,stats:{total:0,confirmed:0,cancelled:0},appUserId:target.id,appVerificationStatus:'PENDING'}]);
   if(p.endsWith('/super-app/users'))return list(removed?[]:[target]);
   if(p.endsWith('/users/'+target.id))return r.fulfill({json:{user:target,requests:[],wallet:[],tickets:[],activity:[],listingCount:0,balanceToman:0,driverEarningsToman:0}});
   if(p.endsWith('/driver-verifications/'+target.id))return r.fulfill({json:{user:target,documents:[]}});
