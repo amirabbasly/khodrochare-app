@@ -17,6 +17,7 @@ for(const driver of [false,true])test(`${driver?'driver':'customer'} can edit id
  if(driver){await page.getByLabel('شهر محل فعالیت',{exact:true}).fill('مشهد');await page.getByLabel('بخش / منطقه محل فعالیت',{exact:true}).fill('بخش مرکزی');}
  await page.getByRole('button',{name:driver?'ذخیرهٔ تغییرات':'ذخیره اطلاعات',exact:true}).click();await expect.poll(()=>saved.length).toBe(1);
  expect(saved[0]).toMatchObject({fullName:'کاربر ویرایش‌شده',nationalId:'1234567891',...(driver?{activityCity:'مشهد',activityDistrict:'بخش مرکزی'}:{})});expect(saved[0].phone).toBeUndefined();
+ if(driver)await page.locator('summary').filter({hasText:'تغییر شماره همراه'}).click();
  await page.getByLabel('شماره همراه جدید',{exact:true}).fill('۰۹۱۲۰۰۰۰۰۰۳');await page.getByLabel('رمز عبور فعلی',{exact:true}).fill('currentPassword123');await page.getByRole('button',{name:'دریافت کد شماره جدید',exact:true}).click();
  await page.getByLabel('کد تأیید شماره جدید',{exact:true}).fill('۸۶۴۲۰۹');await page.getByRole('button',{name:'تأیید و تغییر شماره همراه',exact:true}).click();await expect(page.getByText('شماره همراه با موفقیت تغییر کرد. نشست‌های دیگر بسته شدند.',{exact:true})).toBeVisible();
  const session=await page.evaluate(driver=>JSON.parse(localStorage.getItem(`khodrochare_${driver?'driver':'customer'}_session_v2`)! ),driver);expect(session.user.phone).toBe('09120000003');
