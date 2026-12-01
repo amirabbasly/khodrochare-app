@@ -1,6 +1,7 @@
 import {test,expect,type Page} from '@playwright/test';
 function gate(){let resolve!:()=>void;const promise=new Promise<void>(r=>resolve=r);return{promise,resolve};}
 async function session(page:Page,driver:boolean){
+ if(driver){await page.context().grantPermissions(['geolocation']);await page.context().setGeolocation({latitude:35.7,longitude:51.4});}
  const user={verificationStatus:'APPROVED',id:'owner',role:driver?'DRIVER':'CUSTOMER',fullName:'کاربر نمونه',phone:'09121234567',nationalId:'1234567891',profileComplete:true,hasPassword:true,services:['REPAIR','TOWING','MOBILE_CARWASH','PERIODIC_SERVICE','INSPECTION'],vehicles:[]};
  await page.addInitScript(({user,driver})=>{localStorage.setItem(`khodrochare_${driver?'driver':'customer'}_session_v2`,JSON.stringify({token:'a'.repeat(64),expiresAt:new Date(Date.now()+86400000).toISOString(),user}));localStorage.setItem('khodrochare_readiness_v2','1');localStorage.setItem('khodrochare_location_choice_v2','dismissed');Object.defineProperty(navigator,'geolocation',{value:{getCurrentPosition:(success:PositionCallback)=>success({coords:{latitude:35.7,longitude:51.4,accuracy:10},timestamp:Date.now()} as GeolocationPosition),watchPosition:()=>1,clearWatch:()=>{}}});},{user,driver});
  await page.route('**/socket.io/**',r=>r.abort());await page.route('**/*tile*',r=>r.abort());return user;
@@ -18,7 +19,7 @@ for(const driver of [false,true])test(`image only receipt ${driver?'driver':'cus
  });
  await page.goto(`http://localhost:${driver?3385:3384}/home`);await page.locator('.launch-splash').waitFor({state:'detached'});
  await page.getByRole('button',{name:'باز کردن منو',exact:true}).click();await page.locator('.drawer-nav button').filter({hasText:'کیف پول'}).click();
- const section=page.locator('.wallet-receipts');await expect(section.getByRole('img')).toBeVisible();await expect(section.locator('input:not([type=file])')).toHaveCount(0);
+ if(driver)await page.getByText('افزایش موجودی و پرداخت کمیسیون',{exact:true}).click();await page.getByRole('button',{name:'پرداخت به کارت',exact:true}).click();const section=page.locator('.wallet-receipts');await expect(section.getByRole('img')).toBeVisible();await expect(section.locator('input:not([type=file])')).toHaveCount(0);
  await expect(section.locator('input[type=file]')).toBeHidden();
  const chooser=page.waitForEvent('filechooser');await section.getByRole('button',{name:'بارگذاری رسید برای افزایش موجودی',exact:true}).click();
  await (await chooser).setFiles({name:'receipt.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a+WQAAAAASUVORK5CYII=','base64')});

@@ -32,14 +32,18 @@ export function LocationPickerMap({
   onPick,
   onToast,
   hideCoordinates = false,
+  autoSelectInitial = true,
 }: {
   hideCoordinates?: boolean;
+  autoSelectInitial?: boolean;
   onPick?: (lat: number, lng: number) => void;
   onToast?: (message: string) => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<import("leaflet").Map | null>(null);
   const markerRef = useRef<import("leaflet").Marker | null>(null);
+  const onPickRef=useRef(onPick);
+  useEffect(()=>{onPickRef.current=onPick;},[onPick]);
   const [locating, setLocating] = useState(false);
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
 
@@ -51,16 +55,16 @@ export function LocationPickerMap({
           const pos = markerRef.current?.getLatLng();
           if (pos) {
             setCoords({ lat: pos.lat, lng: pos.lng });
-            onPick?.(pos.lat, pos.lng);
+            onPickRef.current?.(pos.lat, pos.lng);
           }
         });
       } else {
         markerRef.current.setLatLng([lat, lng]);
       }
       setCoords({ lat, lng });
-      onPick?.(lat, lng);
+      onPickRef.current?.(lat, lng);
     },
-    [onPick],
+    [],
   );
 
   useEffect(() => {
@@ -86,7 +90,7 @@ export function LocationPickerMap({
       clickHandler = (e) => dropPin(L, map, e.latlng.lat, e.latlng.lng);
       map.on("click", clickHandler);
       mapRef.current = map;
-      dropPin(L, map, initial[0], initial[1]);
+      if(autoSelectInitial)dropPin(L, map, initial[0], initial[1]);
       window.setTimeout(() => map.invalidateSize(), 220);
     }
 
@@ -98,7 +102,7 @@ export function LocationPickerMap({
       mapRef.current = null;
       markerRef.current = null;
     };
-  }, [dropPin]);
+  }, [dropPin,autoSelectInitial]);
 
   function locateMe() {
     if (!("geolocation" in navigator)) {

@@ -479,7 +479,7 @@ function ServiceView({
 
   const pickOrigin = useCallback((lat: number, lng: number) => setCoords({ lat, lng }), []);
   const towingBody = service.id === "transport" && modelId && originPlace && destinationPlace && plate.trim().length >= 4 ? { vehicleName: car, vehicleModelId: modelId, vehiclePlate: plate.trim(), origin: { latitude: originPlace.latitude, longitude: originPlace.longitude }, destination: { latitude: destinationPlace.latitude, longitude: destinationPlace.longitude }, originPlaceId: originPlace.id, destinationPlaceId: destinationPlace.id, transportKind, heavyTraffic, rainOrSnow, hasExtraLoad } : null;
-  const estimateKey = towingBody ? JSON.stringify(towingBody) : null;
+  const estimateKey = service.id==='transport'&&modelId&&originPlace&&destinationPlace?JSON.stringify({vehicleName:car,vehicleModelId:modelId,origin:{latitude:originPlace.latitude,longitude:originPlace.longitude},destination:{latitude:destinationPlace.latitude,longitude:destinationPlace.longitude},originPlaceId:originPlace.id,destinationPlaceId:destinationPlace.id,transportKind,heavyTraffic,rainOrSnow,hasExtraLoad}):null;
   useEffect(() => {
     if (!estimateKey) return;
     const controller = new AbortController();
@@ -495,7 +495,11 @@ function ServiceView({
     event.preventDefault();
     if (busy) return;
     if (!serviceAvailable(service)) { onToast("ثبت درخواست این خدمت هنوز در سرور فعال نشده است."); return; }
-    if ((service.id === "transport" && !towingBody) || (service.id !== "transport" && !coords)) { onToast("مبدأ و مقصد موردنیاز را انتخاب کنید."); return; }
+    if(service.id==='transport'){
+      if(!originPlace||!destinationPlace){onToast('مبدأ و مقصد را انتخاب کنید و منتظر نمایش نشانی هر دو نقطه بمانید.');return;}
+      if(!modelId){onToast('مدل خودرو را از نتایج جست‌وجو انتخاب کنید.');return;}
+      if(plate.trim().length<4){onToast('پلاک خودرو را کامل وارد کنید.');return;}
+    }else if(!coords){onToast('موقعیت دریافت خدمت را انتخاب کنید.');return;}
     if (service.id === "transport" && !currentEstimate?.value) { onToast(currentEstimate?.error || "ابتدا نام خودرو و آدرس‌های مبدأ و مقصد را انتخاب کنید و منتظر محاسبه مبلغ بمانید."); return; }
     if(onsiteCode&&!onsiteConfig){onToast("خدمات موردنیاز را انتخاب کنید و منتظر محاسبهٔ قیمت بمانید.");return;}
     setBusy(true);

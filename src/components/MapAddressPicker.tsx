@@ -17,5 +17,5 @@ export function MapAddressPicker({ label, onSelect }: { label: string; onSelect:
     }, 500);
     return () => { clearTimeout(timer); controller.abort(); };
   }, [point, onSelect, retry]);
-  return <section className="map-address-picker" aria-label={label}><LocationPickerMap onPick={pick} hideCoordinates /><p className="map-address-label" role="status"><strong>{label}: </strong>{address}</p>{error && <p role="alert">{error} <button type="button" onClick={() => setRetry(n => n + 1)}>تلاش دوباره</button></p>}</section>;
+  return <section className="map-address-picker" aria-label={label}><LocationPickerMap onPick={pick} hideCoordinates autoSelectInitial={false} /><p className="map-address-label" role="status"><strong>{label}: </strong>{address}</p>{error && <p role="alert">{error} <button type="button" onClick={() => setRetry(n => n + 1)}>تلاش دوباره</button></p>}</section>;
 }
