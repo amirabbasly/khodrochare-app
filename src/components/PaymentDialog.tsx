@@ -4,10 +4,10 @@ import {api,errorMessage,type Payment} from '@/lib/api';
 import {startGateway,useWallet} from '@/lib/use-wallet';
 import './location-permission.css';
 import './search-fields.css';
-export function PaymentDialog({requestId,onClose}:{requestId:string;onClose:()=>void}){
+export function PaymentDialog({requestId,amountToman,onClose}:{requestId:string;amountToman?:number|null;onClose:()=>void}){
   const wallet=useWallet();
   const dialog=useRef<HTMLDialogElement>(null),key=useRef<string|null>(null);const[payment,setPayment]=useState<Payment|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
-  useEffect(()=>{const element=dialog.current;const controller=new AbortController();element?.showModal();api<Payment>(`/requests/${requestId}/payment`,{method:'POST',signal:controller.signal}).then(setPayment).catch(e=>{if(!controller.signal.aborted)setError(errorMessage(e));});return()=>{controller.abort();element?.close();};},[requestId]);
+  useEffect(()=>{const element=dialog.current;const controller=new AbortController();element?.showModal();api<Payment>(`/requests/${requestId}/payment`,{method:'POST',signal:controller.signal}).then(value=>{setPayment(value);setError('');}).catch(e=>{if(!controller.signal.aborted)setError(errorMessage(e));});return()=>{controller.abort();element?.close();};},[requestId,amountToman]);
   async function pay(){if(busy)return;setBusy(true);setError('');key.current??=crypto.randomUUID();try{await startGateway(`/requests/${requestId}/payment/checkout`,{idempotencyKey:key.current});}catch(e){setError(errorMessage(e));key.current=null;setBusy(false);}}
   async function cash(){if(busy)return;setBusy(true);setError('');try{setPayment(await api<Payment>(`/requests/${requestId}/payment/cash`,{method:'POST',body:{confirmed:true}}));}catch(e){setError(errorMessage(e));}finally{setBusy(false);}}
   async function payWallet(){if(busy)return;setBusy(true);setError('');try{setPayment(await api<Payment>(`/requests/${requestId}/payment/wallet`,{method:'POST',body:{confirmed:true}}));window.dispatchEvent(new Event('khodrochare:wallet-refresh'));}catch(e){setError(errorMessage(e));}finally{setBusy(false);}}

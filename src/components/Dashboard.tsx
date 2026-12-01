@@ -676,7 +676,7 @@ function WaitingView({
         </article>
 
         {["REPAIR","PERIODIC_SERVICE"].includes(current.service) && current.partsQuoteToman != null && current.partsApprovedToman == null && <section className="parts-quote-panel"><p>پیشنهاد هزینه قطعات: {current.partsQuoteToman.toLocaleString("fa-IR")} تومان؛ مبلغ خدمت و قطعات پس از تأیید شما برای پرداخت آماده می‌شود.</p><button className="primary-button" type="button" disabled={approving} onClick={async () => { setApproving(true); try { await api(`/requests/${current.id}/parts-quote/approve`, { method: "POST", body: { version: current.partsQuoteVersion } }); onToast("هزینه قطعات تأیید شد."); } catch (error) { onToast(errorMessage(error)); } finally { setApproving(false); } }}>تأیید هزینه قطعات</button></section>}
-        {payOpen && <PaymentDialog requestId={current.id} onClose={() => setPayOpen(false)} />}
+        {payOpen && <PaymentDialog requestId={current.id} amountToman={current.priceToman} onClose={() => setPayOpen(false)} />}
         <button type="button" className="pay-button" disabled={current.status === "EXPIRED"} onClick={() => setPayOpen(true)}>
           <Icon name="wallet" size={16} /> پرداخت
         </button>
