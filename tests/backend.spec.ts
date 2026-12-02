@@ -298,7 +298,7 @@ test("repair payment includes approved parts and opens the Zarinpal sandbox with
   const { state, calls } = await mockBackend(page, user, [request]);
   await seedSession(page, user);
   await open(page, 'http://localhost:3310/home');
-  await page.getByRole('button', { name: 'تأیید هزینه قطعات', exact: true }).click();
+  await page.getByRole('button', { name: 'تأیید مبلغ نهایی قطعه یا خدمت', exact: true }).click();
   await expect.poll(() => state.requests[0].partsApprovedToman).toBe(200000);
   await page.locator('.pay-button').click();
   const dialog = page.getByRole('dialog', { name: 'پرداخت آنلاین خدمات' });
@@ -325,9 +325,9 @@ test("driver can send an inspected parts quote for customer approval", async ({ 
   await page.locator('.drawer-nav button').filter({ hasText: 'بارهای من' }).click();
   await page.getByRole('tab', { name: /در حال انجام/ }).click();
   await page.getByRole('button', { name: /ادامه.*بار/ }).click();
-  await page.getByLabel('مبلغ قطعات (تومان)').fill('۲۰۰۰۰۰');
-  await expect(page.getByLabel('مبلغ قطعات (تومان)')).toHaveValue('200,000');
-  await page.getByRole('button', { name: 'ثبت هزینه قطعه', exact: true }).click();
+  await page.getByLabel('قیمت نهایی قطعه یا خدمت به‌جز ورودی (تومان)').fill('۲۰۰۰۰۰');
+  await expect(page.getByLabel('قیمت نهایی قطعه یا خدمت به‌جز ورودی (تومان)')).toHaveValue('۲۰۰٬۰۰۰');
+  await page.getByRole('button', { name: 'ثبت مبلغ نهایی قطعه یا خدمت', exact: true }).click();
   await expect.poll(() => state.requests[0].partsQuoteToman).toBe(200000);
   expect(calls.find(c => c.route.endsWith('/parts-quote'))?.body).toEqual({ amountToman: 200000 });
   await expect(page.getByRole('button', { name: 'انجام عملیات', exact: true })).toBeDisabled();

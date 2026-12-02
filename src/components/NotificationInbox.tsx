@@ -1,0 +1,8 @@
+"use client";
+import {useEffect,useState} from 'react';import {api,errorMessage} from '@/lib/api';import './notification-permission.css';
+type Notice={id:string;title:string;body:string;url:string;readAt:string|null;createdAt:string};
+export function NotificationInbox({onBack}:{onBack:()=>void}){
+ const[data,setData]=useState<Notice[]|null>(null),[error,setError]=useState(''),[revision,setRevision]=useState(0);
+ useEffect(()=>{const c=new AbortController();api<{items:Notice[]}>('/notifications',{signal:c.signal}).then(value=>{if(!c.signal.aborted)setData(value.items||[]);}).catch(e=>{if(!c.signal.aborted)setError(errorMessage(e));});return()=>c.abort();},[revision]);
+ return <section className="notification-inbox"><header><h1>اعلان‌ها</h1><button className="text-link" onClick={onBack}>بازگشت</button></header><div className="notification-tools"><button className="primary-button" onClick={()=>window.dispatchEvent(new Event('khodrochare:enable-notifications'))}>تنظیم دسترسی اعلان</button><button className="text-link" onClick={()=>setRevision(value=>value+1)}>به‌روزرسانی</button></div>{error&&<p role="alert" className="form-error">{error}</p>}{!data&&!error&&<p role="status">در حال دریافت اعلان‌ها…</p>}{data?.length===0&&<p>هنوز اعلانی برای شما ثبت نشده است.</p>}{data?.map(item=><article key={item.id} data-unread={!item.readAt}><strong>{item.title}</strong><p>{item.body}</p><time>{new Date(item.createdAt).toLocaleString('fa-IR',{timeZone:'Asia/Tehran'})}</time><br/><a href={item.url.startsWith('/home?')?item.url:'/home'} onClick={()=>void api(`/notifications/${item.id}/read`,{method:'PATCH',body:{}}).catch(()=>{})}>مشاهده درخواست</a></article>)}</section>;
+}

@@ -20,6 +20,10 @@ import { IranPlate } from "@/components/IranPlate";
 import { MapAddressPicker } from "@/components/MapAddressPicker";
 import { VehicleSearch } from "@/components/SearchFields";
 import { PaymentDialog } from "@/components/PaymentDialog";
+import {NotificationPermission} from './NotificationPermission';
+import {NotificationInbox} from './NotificationInbox';
+import {ReservationPayment} from './ReservationPayment';
+import {UnfinishedRequestNotice,useUnfinishedRequest} from './UnfinishedRequestNotice';
 import { api, logout as backendLogout, errorMessage, requestStatus, type AssistanceRequest, type Vehicle, type Place, type VehicleModel, type PricingBreakdown } from "@/lib/api";
 import { useAuthenticatedUser, useLiveRequest } from "@/lib/use-backend";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
@@ -61,6 +65,7 @@ const serviceAvailable = (service: Service) => ["roadside","transport","expert",
 const serviceForCode = (code: string) => ({TOWING:"transport",REPAIR:"roadside",MOBILE_CARWASH:"carwash",PERIODIC_SERVICE:"maintenance",INSPECTION:"inspection"}[code] || "roadside");
 const onsiteCodes:Record<string,string>={maintenance:"PERIODIC_SERVICE",carwash:"MOBILE_CARWASH",inspection:"INSPECTION"};
 const requestSlugs:Record<string,string>={transport:"towing",roadside:"repair",maintenance:"maintenance",carwash:"carwash",inspection:"inspection"};
+const requestCodes:Record<string,string>={transport:'TOWING',roadside:'REPAIR',maintenance:'PERIODIC_SERVICE',carwash:'MOBILE_CARWASH',inspection:'INSPECTION'};
 const services: Service[] = [
   { id: "roadside", name: "امداد خودرو", note: "همیشه در راه", category: "امداد" },
   { id: "transport", name: "حمل خودرو", note: "امن و مطمئن", category: "امداد" },
@@ -303,8 +308,8 @@ function HomeView({
           <div className="bento-main-copy">
             <span className="bento-main-label"><i className="live-dot" /> وضعیت آخرین خدمت - امداد خودرو</span>
             <strong>{latestRequest ? requestStatus(latestRequest.status) : "هنوز درخواستی ثبت نشده"}</strong>
-            <span className="bento-progress" role="progressbar" aria-valuenow={latestRequest ? ({ PENDING: 20, ACCEPTED: 50, ARRIVED: 75, COMPLETED: 100, CANCELLED: 0, EXPIRED: 0 })[latestRequest.status] : 0} aria-valuemin={0} aria-valuemax={100} aria-label="پیشرفت آخرین خدمت">
-              <span className="bento-progress-fill" style={{ width: `${latestRequest ? ({ PENDING: 20, ACCEPTED: 50, ARRIVED: 75, COMPLETED: 100, CANCELLED: 0, EXPIRED: 0 })[latestRequest.status] : 0}%` }} />
+            <span className="bento-progress" role="progressbar" aria-valuenow={latestRequest ? ({ AWAITING_RESERVATION:0,PENDING: 20, ACCEPTED: 50, ARRIVED: 75, COMPLETED: 100, CANCELLED: 0, EXPIRED: 0 })[latestRequest.status] : 0} aria-valuemin={0} aria-valuemax={100} aria-label="پیشرفت آخرین خدمت">
+              <span className="bento-progress-fill" style={{ width: `${latestRequest ? ({ AWAITING_RESERVATION:0,PENDING: 20, ACCEPTED: 50, ARRIVED: 75, COMPLETED: 100, CANCELLED: 0, EXPIRED: 0 })[latestRequest.status] : 0}%` }} />
             </span>
             <span className="bento-main-meta">{latestRequest ? new Date(latestRequest.createdAt).toLocaleString("fa-IR", { timeZone: "Asia/Tehran" }) : "جزئیات درخواست‌های شما پس از ثبت نمایش داده می‌شود"}</span>
           </div>
@@ -427,16 +432,6 @@ function InviteView({ onBack, onToast }: { onBack: () => void; onToast: (message
 }
 
 
-function NotificationsView({ onBack, onToast }: { onBack: () => void; onToast: (message: string) => void }) {
-  const notices = [
-    { title: "سرویس دوره‌ای خودروت نزدیکه", description: "فقط ۳ روز تا یادآور سرویس بعدی پژو ۲۰۷ باقی مانده.", time: "امروز · ۰۹:۳۰", icon: "maintenance" as ServiceId, unread: true },
-    { title: "جمعه‌بازار این هفته شروع شد", description: "پیشنهادهای ویژهٔ قطعات را از دست نده.", time: "دیروز · ۱۷:۰۰", icon: "fines" as ServiceId, unread: true },
-    { title: "حساب کاربری‌ات آماده است", description: "خوش آمدی به خانوادهٔ خودرو چاره!", time: "۲۴ مهر · ۱۲:۱۵", icon: "insurance" as ServiceId, unread: false },
-  ];
-  return <div className="subpage"><PageTitle title="اعلان‌ها" subtitle="خبرهای تازه و یادآورهای خودروی تو." onBack={onBack} action={<button className="text-link" type="button" onClick={() => onToast("همهٔ اعلان‌ها خوانده شدند")}>خواندن همه</button>} /><section className="panel-card notification-list">{notices.map((notice) => <article className={`notification-row${notice.unread ? " is-unread" : ""}`} key={notice.title}><ServiceIllustration type={notice.icon} size="sm" /><div><strong>{notice.title}</strong><p>{notice.description}</p><small><Icon name="clock" size={13} />{notice.time}</small></div>{notice.unread && <i className="notification-unread" />}</article>)}</section></div>;
-}
-
-
 function TrustWarning() {
   return (
     <div className="trust-warning">
@@ -460,6 +455,8 @@ function ServiceView({
   onToast: (message: string) => void;
   onRegister: (info: { car: string; problem: string; lat: number; lng: number; server: AssistanceRequest }) => void;
 }) {
+  const [entryFee,setEntryFee]=useState<{enabled:boolean;amount:number|null}|null>(null);
+  useEffect(()=>{const c=new AbortController();api<{enabled?:boolean;items?:{service:string;amountToman:number}[]}>('/services/entry-fees',{signal:c.signal}).then(data=>{if(!c.signal.aborted)setEntryFee({enabled:!!data.enabled,amount:data.items?.find(row=>row.service===requestCodes[service.id])?.amountToman??null});}).catch(()=>{});return()=>c.abort();},[service.id]);
   const [car, setCar] = useState("");
   const [modelId, setModelId] = useState<string | null>(null);
   const [originPlace, setOriginPlace] = useState<Place | null>(null);
@@ -572,7 +569,8 @@ function ServiceView({
           </div>
           {service.id === "transport" && <div className="request-map"><div className="map-frame"><div className="map-frame-head"><span className="map-frame-badge"><Icon name="pin" size={15} /></span><div className="map-frame-titles"><strong>مقصد حمل خودرو</strong><small>مقصد را روی نقشه انتخاب کنید</small></div></div><MapAddressPicker label="مقصد حمل" onSelect={setDestinationPlace} /></div></div>}
           {service.id === "transport" && estimateKey && <p className="form-notice" role="status">{currentEstimate?.error || (currentEstimate?.value ? `مسافت ${(currentEstimate.value.distanceMeters / 1000).toLocaleString("fa-IR", { maximumFractionDigits: 1 })} کیلومتر · مبلغ ${currentEstimate.value.priceToman === null ? "توافقی" : `${currentEstimate.value.priceToman.toLocaleString("fa-IR")} تومان`}` : "در حال محاسبه مبلغ بر اساس مدل خودرو…")}</p>}
-          <button className="primary-button request-submit" type="submit" disabled={busy} aria-busy={busy}>ثبت درخواست خدمت <Icon name="arrow-left" size={17} /></button>
+          {entryFee?.enabled&&<p className="form-notice">{entryFee.amount!=null?`ورودی رزرو و اجرت: ${entryFee.amount.toLocaleString('fa-IR')} تومان؛ هزینه توافقی نهایی به آن اضافه می‌شود. پس از ثبت اولیه، پرداخت آنلاین رزرو لازم است.`:'مبلغ ورودی این خدمت هنوز توسط مدیر تعیین نشده است.'}</p>}
+          <button className="primary-button request-submit" type="submit" disabled={busy||!!entryFee?.enabled&&entryFee.amount==null} aria-busy={busy}>ثبت درخواست خدمت <Icon name="arrow-left" size={17} /></button>
         </form>
       </section>
       </div>
@@ -611,15 +609,17 @@ function WaitingView({
   const [approving, setApproving] = useState(false);
   const live = useLiveRequest(request.server.id, request.server);
   const current = live.request || request.server;
+  useEffect(()=>{if(['COMPLETED','CANCELLED','EXPIRED'].includes(current.status))window.dispatchEvent(new Event('khodrochare:request-finalized'));},[current.status]);
   const distance = live.tracking.distanceToOriginMeters;
   const distanceText = live.tracking.driver && distance !== undefined ? `${(distance / 1000).toLocaleString("fa-IR", { maximumFractionDigits: 1 })} کیلومتر` : "—";
 
   return (
     <div className="waiting-page">
+      {!!current.reservationRequiredToman&&<ReservationPayment request={current} onChanged={()=>{window.dispatchEvent(new Event('khodrochare:request-finalized'));onCancel();}}/>}
       <div className="page-title-row waiting-title-row">
         <div className="page-title-main">
           <button className="back-button" type="button" onClick={onBack} aria-label="بازگشت"><Icon name="arrow-right" size={19} /></button>
-          <div><h1>{current.status === "EXPIRED" ? "درخواست منقضی شد" : "در حال اعزام امدادگر"}</h1><p>{request.service.name} · {request.car}</p></div>
+          <div><h1>{current.status === "AWAITING_RESERVATION" ? "در انتظار پرداخت رزرو" : current.status === "EXPIRED" ? "درخواست منقضی شد" : "در حال اعزام امدادگر"}</h1><p>{request.service.name} · {request.car}</p></div>
         </div>
       </div>
 
@@ -675,9 +675,9 @@ function WaitingView({
           </div>
         </article>
 
-        {["REPAIR","PERIODIC_SERVICE"].includes(current.service) && current.partsQuoteToman != null && current.partsApprovedToman == null && <section className="parts-quote-panel"><p>پیشنهاد هزینه قطعات: {current.partsQuoteToman.toLocaleString("fa-IR")} تومان؛ مبلغ خدمت و قطعات پس از تأیید شما برای پرداخت آماده می‌شود.</p><button className="primary-button" type="button" disabled={approving} onClick={async () => { setApproving(true); try { await api(`/requests/${current.id}/parts-quote/approve`, { method: "POST", body: { version: current.partsQuoteVersion } }); onToast("هزینه قطعات تأیید شد."); } catch (error) { onToast(errorMessage(error)); } finally { setApproving(false); } }}>تأیید هزینه قطعات</button></section>}
+        {(!!current.reservationRequiredToman||["REPAIR","PERIODIC_SERVICE"].includes(current.service)) && current.partsQuoteToman != null && current.partsApprovedToman == null && <section className="parts-quote-panel"><p>قیمت نهایی قطعه یا خدمت به‌جز ورودی: {current.partsQuoteToman.toLocaleString("fa-IR")} تومان؛ مبلغ خدمت و قطعات پس از تأیید شما برای پرداخت آماده می‌شود.</p><button className="primary-button" type="button" disabled={approving} onClick={async () => { setApproving(true); try { await api(`/requests/${current.id}/parts-quote/approve`, { method: "POST", body: { version: current.partsQuoteVersion } }); onToast("مبلغ نهایی قطعه یا خدمت تأیید شد."); } catch (error) { onToast(errorMessage(error)); } finally { setApproving(false); } }}>تأیید مبلغ نهایی قطعه یا خدمت</button></section>}
         {payOpen && <PaymentDialog requestId={current.id} amountToman={current.priceToman} onClose={() => setPayOpen(false)} />}
-        <button type="button" className="pay-button" disabled={current.status === "EXPIRED"} onClick={() => setPayOpen(true)}>
+        <button type="button" className="pay-button" disabled={current.status === "EXPIRED"||current.status==='AWAITING_RESERVATION'||((!!current.reservationRequiredToman||['REPAIR','PERIODIC_SERVICE'].includes(current.service))&&current.partsApprovedToman==null)} onClick={() => setPayOpen(true)}>
           <Icon name="wallet" size={16} /> پرداخت
         </button>
 
@@ -712,6 +712,7 @@ export default function Dashboard({hallRoute}:{hallRoute?:HallRoute}={}) {
   const [chatOpen, setChatOpen] = useState(false);
   useEffect(()=>{if(drawerOpen)router.prefetch("/hall/chat");},[drawerOpen,router]);
   const [toast, setToast] = useState("");
+  const unfinished=useUnfinishedRequest();
   const wallet = useWallet();
   const balance = wallet.data?.balanceToman || 0;
   const [request, setRequest] = useState<SubmittedRequest | null>(null);
@@ -723,9 +724,10 @@ export default function Dashboard({hallRoute}:{hallRoute?:HallRoute}={}) {
 
   useEffect(() => {
     let cancelled = false;
-    api<AssistanceRequest[]>("/requests").then(rows => {
+    Promise.all([api<AssistanceRequest[]>("/requests"),new URLSearchParams(window.location.search).get('request')?api<AssistanceRequest>('/requests/'+encodeURIComponent(new URLSearchParams(window.location.search).get('request')!)).catch(()=>null):Promise.resolve(null)]).then(([rows,linked]) => {
       if (!cancelled) setLatestRequest(rows[0] || null);
-      const active = rows.find(row => ["PENDING", "ACCEPTED", "ARRIVED"].includes(row.status));
+      const target=new URLSearchParams(window.location.search).get('request');
+      const active = linked||(target?rows.find(row=>row.id===target):null)||rows.find(row => ["AWAITING_RESERVATION","PENDING", "ACCEPTED", "ARRIVED"].includes(row.status));
       if (!cancelled && active && !hallRoute) {
         const service = services.find(s => s.id === serviceForCode(active.service))!;
         setRequest({ service, car: active.vehicleName, problem: active.problem || "", lat: active.originLat, lng: active.originLng, server: active });
@@ -752,6 +754,7 @@ export default function Dashboard({hallRoute}:{hallRoute?:HallRoute}={}) {
   }
 
   function openService(service: Service) {
+    if(unfinished.request){unfinished.setOpen(true);return;}
     if(hallRoute){router.push('/home?view=service&service='+service.id);return;}
     if(service.id==="diagnostic"){navigate("diagnostic");return;}
     if (!serviceAvailable(service)) { showPendingFeature(); return; }
@@ -771,7 +774,7 @@ export default function Dashboard({hallRoute}:{hallRoute?:HallRoute}={}) {
   async function cancelRequest() {
     if (!request) return;
     try {
-      const cancelled = await api<AssistanceRequest>(`/requests/${request.server.id}/status`, { method: "PATCH", body: { status: "CANCELLED" } });
+      const cancelled = request.server.reservationRequiredToman ? await (async()=>{await api(`/requests/${request.server.id}/no-agreement`,{method:'POST',body:{}});return api<AssistanceRequest>(`/requests/${request.server.id}`);})() : await api<AssistanceRequest>(`/requests/${request.server.id}/status`, { method: "PATCH", body: { status: "CANCELLED" } });
       setLatestRequest(cancelled); setRequest(null); navigate("home"); notify("درخواست شما لغو شد.");
     } catch (error) { notify(errorMessage(error)); }
   }
@@ -790,7 +793,7 @@ export default function Dashboard({hallRoute}:{hallRoute?:HallRoute}={}) {
     case "invite": content = <InviteView onBack={() => navigate("home")} onToast={notify} />; break;
     case "support": content = <SupportTickets onBack={() => navigate("home")} />; break;
     case "reminder": content = <ServiceReminders onBack={() => navigate("home")} />; break;
-    case "notifications": content = <NotificationsView onBack={() => navigate("home")} onToast={notify} />; break;
+    case "notifications": content = <NotificationInbox onBack={() => navigate("home")} />; break;
     case "service": content = <ServiceView key={selectedService.id} service={selectedService} onBack={() => navigate("home")} onToast={notify} onRegister={(info) => { setLatestRequest(info.server); setRequest({ service: selectedService, ...info }); navigate("waiting"); }} />; break;
     case "waiting": content = request
       ? <WaitingView request={request} onBack={() => navigate("home")} onToast={notify} onCancel={cancelRequest} />
@@ -800,7 +803,7 @@ export default function Dashboard({hallRoute}:{hallRoute?:HallRoute}={}) {
 
   return (
     <div className="app-frame" dir="rtl">
-      {user && <><LocationPermissionModal /><LocationTelemetry /></>}
+      {user && <><NotificationPermission/><UnfinishedRequestNotice request={unfinished.request} open={unfinished.open} onClose={()=>unfinished.setOpen(false)} onContinue={server=>{const service=services.find(item=>item.id===serviceForCode(server.service))!;setRequest({service,car:server.vehicleName,problem:server.problem||'',lat:server.originLat,lng:server.originLng,server});navigate('waiting');}}/><LocationPermissionModal /><LocationTelemetry /></>}
       <header className="app-header">
         <div className="app-header-inner">
           <div className="header-menu-wrap"><button className={`menu-button${drawerOpen ? " menu-button--active" : ""}`} type="button" onClick={() => setDrawerOpen(true)} aria-label="باز کردن منو"><span /><span /><span /></button><span className="menu-word">منو</span></div>
