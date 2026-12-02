@@ -403,6 +403,6 @@ for(const role of ["CUSTOMER","DRIVER"] as const)test(`${role} wallet opens sand
  await page.getByRole('button',{name:'باز کردن منو',exact:true}).click();await page.locator('.drawer-nav button').filter({hasText:'کیف پول'}).click();
  await expect(page.getByText('موجودی واقعی',{exact:true})).toBeVisible();await page.getByPlaceholder('مثلاً ۵۰۰٬۰۰۰').fill('۵۰٬۰۰۰');
  await page.route('https://sandbox.zarinpal.com/**',r=>r.fulfill({contentType:'text/html',body:'<h1>Zarinpal Sandbox</h1>'}));
- await page.getByRole('button',{name:'ورود به درگاه آزمایشی زرین‌پال',exact:true}).click();await expect(page).toHaveURL(/sandbox\.zarinpal\.com\/pg\/StartPay/);
+ await page.getByRole('button',{name:'پرداخت آنلاین با زرین‌پال',exact:true}).click();await expect(page).toHaveURL(/sandbox\.zarinpal\.com\/pg\/StartPay/);
  expect(calls.find(c=>c.route==='/wallet/topups')?.body).toMatchObject({amountToman:50000});
 });
