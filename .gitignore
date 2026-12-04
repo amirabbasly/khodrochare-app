@@ -58,4 +58,5 @@ next-env.d.ts
 /wallet-recheck-results/
 /reservation-test-results/
 /notification-test-results/
+/push-payment-fixes-results/
 /wallet-settlement-test-results/

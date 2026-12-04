@@ -19,7 +19,7 @@ for(const driver of [false,true])test(`image only receipt ${driver?'driver':'cus
  });
  await page.goto(`http://localhost:${driver?3385:3384}/home`);await page.locator('.launch-splash').waitFor({state:'detached'});
  await page.getByRole('button',{name:'باز کردن منو',exact:true}).click();await page.locator('.drawer-nav button').filter({hasText:'کیف پول'}).click();
- if(driver)await page.getByText('افزایش موجودی و پرداخت کمیسیون',{exact:true}).click();await page.getByRole('button',{name:'پرداخت به کارت',exact:true}).click();const section=page.locator('.wallet-receipts');await expect(section.getByRole('img')).toBeVisible();await expect(section.locator('input:not([type=file])')).toHaveCount(0);
+ if(driver)await page.getByRole('button',{name:'افزایش موجودی',exact:true}).click();await page.getByRole('button',{name:'پرداخت به کارت',exact:true}).click();const section=page.locator('.wallet-receipts');await expect(section.getByRole('img')).toBeVisible();await expect(section.locator('input:not([type=file])')).toHaveCount(0);
  await expect(section.locator('input[type=file]')).toBeHidden();
  const chooser=page.waitForEvent('filechooser');await section.getByRole('button',{name:'بارگذاری رسید برای افزایش موجودی',exact:true}).click();
  await (await chooser).setFiles({name:'receipt.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a+WQAAAAASUVORK5CYII=','base64')});
