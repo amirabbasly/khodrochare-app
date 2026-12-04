@@ -57,6 +57,7 @@ next-env.d.ts
 /hall-photo-icon-results/
 /wallet-recheck-results/
 /reservation-test-results/
+/resolution-test-results/
 /notification-test-results/
 /push-payment-fixes-results/
 /wallet-settlement-test-results/

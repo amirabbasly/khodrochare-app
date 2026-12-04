@@ -9,3 +9,5 @@
 .location-permission small { display: block; margin-top: 10px; line-height: 1.8; font-size: 11px; color: #70828d; }
 .location-permission p.location-permission-error { padding: 10px; border-radius: 10px; background: #fff0ed; color: #a13623; font-size: 12px; }
 .location-permission button:focus-visible { outline: 3px solid #e77a29; outline-offset: 3px; }
+
+.unfinished-details{padding:14px;background:#fff5ec;border:1px solid #ffe0c4;border-radius:16px;margin:16px 0;text-align:right}.unfinished-details p{margin:6px 0;overflow-wrap:anywhere}.unfinished-resolution{text-align:right;margin:16px 0}.unfinished-resolution fieldset{border:1px solid #e3e9ed;border-radius:14px;padding:12px}.unfinished-resolution fieldset label{display:flex;align-items:center;gap:10px;min-height:48px}.unfinished-resolution textarea{width:100%;min-height:88px;border:1px solid #d5dfe6;border-radius:12px;padding:12px;font:inherit}.unfinished-resolution>.form-field{margin:14px 0}

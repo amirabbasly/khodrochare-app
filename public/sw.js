@@ -1,4 +1,4 @@
-const CACHE_NAME = "khodro-chare-shell-v17";
+const CACHE_NAME = "khodro-chare-shell-v18";
 const CACHE_PREFIX = "khodro-chare-shell-v";
 const APP_SHELL = ["/offline.html", "/khodrochare-wordmark.png", "/khodrochare-symbol.png", "/fonts/Vazir.woff2", "/fonts/Vazir-Medium.woff2", "/fonts/Vazir-Bold.woff2"];
 
@@ -48,7 +48,7 @@ function notificationRoute(value){try{const url=new URL(value||'/home',self.loca
 self.addEventListener('push',event=>{
  let payload={};try{payload=event.data?.json()||{};}catch{}
  const title=typeof payload.title==='string'?payload.title.slice(0,120):'اعلان خودروچاره';
- event.waitUntil(self.registration.showNotification(title,{body:typeof payload.body==='string'?payload.body.slice(0,500):'برای مشاهده جزئیات اپلیکیشن را باز کنید.',icon:'/khodrochare-symbol.png',badge:'/khodrochare-symbol.png',tag:typeof payload.tag==='string'?payload.tag.slice(0,200):'khodrochare-update',data:{url:notificationRoute(payload.url)}}));
+ event.waitUntil(self.registration.showNotification(title,{requireInteraction:true,body:typeof payload.body==='string'?payload.body.slice(0,500):'برای مشاهده جزئیات اپلیکیشن را باز کنید.',icon:'/khodrochare-symbol.png',badge:'/khodrochare-symbol.png',tag:typeof payload.tag==='string'?payload.tag.slice(0,200):'khodrochare-update',data:{url:notificationRoute(payload.url)}}));
 });
 self.addEventListener('notificationclick',event=>{
  event.notification.close();const target=notificationRoute(event.notification.data?.url);
