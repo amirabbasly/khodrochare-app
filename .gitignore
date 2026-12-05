@@ -60,6 +60,7 @@ next-env.d.ts
 /resolution-test-results/
 /sms-status-test-results/
 /reservation-choice-test-results/
+/vehicle-violations-test-results/
 /notification-test-results/
 /push-payment-fixes-results/
 /wallet-settlement-test-results/
