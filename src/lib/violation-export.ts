@@ -2,6 +2,7 @@ import {violationMoney,type VehicleViolationResult} from './vehicle-violations';
 
 // Rasterizing with the browser's font engine preserves Persian shaping in both formats.
 export async function downloadViolation(result:VehicleViolationResult,feeToman:number){
+ const warnings=result.data.warnings??[];
  await document.fonts.ready;
  const logo=new Image();logo.src='/khodrochare-3d-logo.webp';await logo.decode();
  const family=getComputedStyle(document.body).fontFamily;
@@ -17,8 +18,8 @@ export async function downloadViolation(result:VehicleViolationResult,feeToman:n
  field('زمان استعلام',[result.data.inquiryDate,result.data.inquiryTime].filter(Boolean).join(' '));field('کد پیگیری',result.data.trackingCode);
  field('شناسه قبض کل',result.data.billID);field('شناسه پرداخت کل',result.data.payID);
  if(result.variant==='DETAIL'){
-  line(`ریز جرایم: ${result.data.warnings.length.toLocaleString('fa-IR')} مورد`,true);
-  for(const [index,w] of result.data.warnings.entries()){
+  line(`ریز جرایم: ${warnings.length.toLocaleString('fa-IR')} مورد`,true);
+  for(const [index,w] of warnings.entries()){
    if(y>1320)page();y+=20;line(`${(index+1).toLocaleString('fa-IR')}. ${w.violationType?.description||'جریمه خودرو'}`,true);
    line(`مبلغ: ${violationMoney(w.finalPrice)??'نامشخص'} تومان`);
    field('کد تخلف',w.violationType?.code==null?null:String(w.violationType.code));field('تاریخ',w.violationOccureDate);field('ساعت',w.violationOccureTime);field('نوع ثبت',w.violationDeliveryType?.description);field('نشانی',w.violationAddress);field('شناسه قبض',w.billID);field('شناسه پرداخت',w.payID);field('شماره سریال',w.serialNumber);field('شناسه جریمه',w.warningID);
