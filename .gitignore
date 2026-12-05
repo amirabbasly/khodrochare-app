@@ -59,6 +59,7 @@ next-env.d.ts
 /reservation-test-results/
 /resolution-test-results/
 /sms-status-test-results/
+/reservation-choice-test-results/
 /notification-test-results/
 /push-payment-fixes-results/
 /wallet-settlement-test-results/

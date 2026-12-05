@@ -598,11 +598,13 @@ function WaitingView({
   request,
   onBack,
   onCancel,
+  onReservationCancelled,
   onToast,
 }: {
   request: SubmittedRequest;
   onBack: () => void;
   onCancel: () => void;
+  onReservationCancelled: () => void;
   onToast: (message: string) => void;
 }) {
   const [payOpen, setPayOpen] = useState(false);
@@ -615,7 +617,7 @@ function WaitingView({
 
   return (
     <div className="waiting-page">
-      {!!current.reservationRequiredToman&&<ReservationPayment request={current} onChanged={()=>{window.dispatchEvent(new Event('khodrochare:request-finalized'));onCancel();}}/>}
+      {!!current.reservationRequiredToman&&<ReservationPayment request={current} onChanged={()=>{window.dispatchEvent(new Event('khodrochare:request-finalized'));onReservationCancelled();}}/>}
       <div className="page-title-row waiting-title-row">
         <div className="page-title-main">
           <button className="back-button" type="button" onClick={onBack} aria-label="بازگشت"><Icon name="arrow-right" size={19} /></button>
@@ -796,7 +798,7 @@ export default function Dashboard({hallRoute}:{hallRoute?:HallRoute}={}) {
     case "notifications": content = <NotificationInbox onBack={() => navigate("home")} />; break;
     case "service": content = <ServiceView key={selectedService.id} service={selectedService} onBack={() => navigate("home")} onToast={notify} onRegister={(info) => { setLatestRequest(info.server); setRequest({ service: selectedService, ...info }); navigate("waiting"); }} />; break;
     case "waiting": content = request
-      ? <WaitingView request={request} onBack={() => navigate("home")} onToast={notify} onCancel={cancelRequest} />
+      ? <WaitingView request={request} onBack={() => navigate("home")} onToast={notify} onCancel={cancelRequest} onReservationCancelled={()=>{setLatestRequest({...request.server,status:'CANCELLED'});setRequest(null);navigate('home');notify('درخواست شما لغو شد.');}} />
       : <HomeView latestRequest={latestRequest} balance={balance} onService={openService} onNavigate={navigate} onToast={notify} />; break;
     default: content = <HomeView latestRequest={latestRequest} balance={balance} onService={openService} onNavigate={navigate} onToast={notify} />;
   }
