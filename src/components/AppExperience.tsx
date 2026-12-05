@@ -20,10 +20,10 @@ export function SplashGate({ children }: { children: ReactNode }) {
   const leaving = visible && minimumElapsed && !holding;
 
   useEffect(() => {
-    if (status === "authenticated" && authPage) router.replace("/home");
+    if (status === "authenticated" && authPage) router.replace(user?.profileComplete === false ? "/complete-profile?next=%2Fhome" : "/home");
     else if (status === "anonymous" && (pathname === "/home" || pathname === "/hall/chat" || pathname === '/complete-profile')) router.replace("/");
     else if (profileRedirect) router.replace('/complete-profile?next='+encodeURIComponent('/hall/chat'+window.location.search));
-  }, [pathname,status,router,authPage,profileRedirect]);
+  }, [pathname,status,router,authPage,profileRedirect,user?.profileComplete]);
 
   useEffect(() => {
     if (!visible || !minimumElapsed || holding) return;

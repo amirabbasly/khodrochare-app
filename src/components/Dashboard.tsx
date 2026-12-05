@@ -12,7 +12,7 @@ import { ServiceReminders } from "./ServiceReminders";
 import dynamic from 'next/dynamic';
 import {ModuleLoading} from './ModuleLoading';
 import type {HallRoute} from './hall/CarHall';
-const VehicleViolations=dynamic(()=>import('./VehicleViolations').then(module=>module.VehicleViolations),{loading:ModuleLoading});
+const VehicleViolations=dynamic(()=>import('./VehicleViolationPurchase').then(module=>module.VehicleViolations),{loading:ModuleLoading});
 const MarketStore=dynamic(()=>import('./MarketStore').then(module=>module.MarketStore),{loading:ModuleLoading});
 const CarHall=dynamic(()=>import('./hall/CarHall').then(module=>module.CarHall),{loading:ModuleLoading});
 import { CustomerProfile } from "./CustomerProfile";
