@@ -57,12 +57,13 @@ type View =
   | "service"
   | "waiting"
   | "diagnostic"
-  | "fines";
+  | "fines"
+  | "tolls";
 
 type SubmittedRequest = { service: Service; car: string; problem: string; lat: number; lng: number; server: AssistanceRequest };
 type Service = { id: ServiceId; name: string; note: string; category: string };
 
-const serviceAvailable = (service: Service) => ["roadside","transport","expert","reminder","maintenance","carwash","inspection","diagnostic","fines"].includes(service.id);
+const serviceAvailable = (service: Service) => ["roadside","transport","expert","reminder","maintenance","carwash","inspection","diagnostic","fines","tolls"].includes(service.id);
 
 const serviceForCode = (code: string) => ({TOWING:"transport",REPAIR:"roadside",MOBILE_CARWASH:"carwash",PERIODIC_SERVICE:"maintenance",INSPECTION:"inspection"}[code] || "roadside");
 const onsiteCodes:Record<string,string>={maintenance:"PERIODIC_SERVICE",carwash:"MOBILE_CARWASH",inspection:"INSPECTION"};
@@ -76,8 +77,8 @@ const services: Service[] = [
   { id: "diagnostic", name: "دیاگ سیار", note: "دیاگ، GPS و ریمپ", category: "هوشمند" },
   { id: "insurance", name: "خدمات بیمه", note: "بیمهٔ خودرو", category: "خودرو" },
   { id: "fines", name: "استعلام خلافی خودرو", note: "مشاهده ریز جرایم", category: "خودرو" },
-  { id: "tolls", name: "عوارض و خلافی خودرو", note: "پرداخت یک‌جا", category: "خودرو" },
-  { id: "license", name: "نمرهٔ گواهینامه", note: "وضعیت رانندگی", category: "خودرو" },
+  { id: "tolls", name: "استعلام عوارض آزادراهی", note: "عوارض عبور خودرو", category: "خودرو" },
+  { id: "license", name: "استعلام نمره منفی گواهینامه", note: "وضعیت گواهینامه", category: "خودرو" },
   { id: "reminder", name: "یادآور سرویس خودرو", note: "هیچ‌چیز یادت نره", category: "سرویس" },
   { id: "tripcheck", name: "چک خودرو قبل سفر", note: "با خیال راحت برو", category: "سرویس" },
   { id: "expert", name: "ارتباط با کارشناس", note: "پاسخ تخصصی", category: "پشتیبانی" },
@@ -701,10 +702,10 @@ export default function Dashboard({hallRoute}:{hallRoute?:HallRoute}={}) {
   const [view, setView] = useState<View>(hallRoute?"hall":"home");
   useEffect(() => {
     const params = new URLSearchParams(window.location.search), target = params.get("view");
-    if (!["hall","support","reminder","market","wallet","profile","mycars","service","history","addresses","diagnostic","fines"].includes(target || "")) return;
+    if (!["hall","support","reminder","market","wallet","profile","mycars","service","history","addresses","diagnostic","fines","tolls"].includes(target || "")) return;
     if (target!=='profile'&&target!=='diagnostic'&&!ensureProfile('/home'+window.location.search)) return;
     const timer = window.setTimeout(() => {
-      if(target==='service'){const service=services.find(row=>row.id===params.get('service'));if(!service||!serviceAvailable(service))return;if(service.id==='diagnostic'){setView('diagnostic');return;}if(service.id==='fines'){setView('fines');return;}setSelectedService(service);}
+      if(target==='service'){const service=services.find(row=>row.id===params.get('service'));if(!service||!serviceAvailable(service))return;if(service.id==='diagnostic'){setView('diagnostic');return;}if(service.id==='fines'){setView('fines');return;}if(service.id==='tolls'){setView('tolls');return;}setSelectedService(service);}
       setView(target as View);
     }, 0);
     return () => window.clearTimeout(timer);
@@ -762,6 +763,7 @@ export default function Dashboard({hallRoute}:{hallRoute?:HallRoute}={}) {
     if(hallRoute){router.push('/home?view=service&service='+service.id);return;}
     if(service.id==="diagnostic"){navigate("diagnostic");return;}
     if(service.id==="fines"){navigate("fines");return;}
+    if(service.id==="tolls"){navigate("tolls");return;}
     if (!serviceAvailable(service)) { showPendingFeature(); return; }
     if (service.id === "expert") { navigate("support"); return; }
     if (service.id === "reminder") { navigate("reminder"); return; }
@@ -788,6 +790,7 @@ export default function Dashboard({hallRoute}:{hallRoute?:HallRoute}={}) {
   switch (view) {
     case "home": content = <HomeView latestRequest={latestRequest} balance={balance} onService={openService} onNavigate={navigate} onToast={notify} />; break;
     case "fines": content = <VehicleViolations onBack={()=>navigate("home")} defaultMobile={user?.phone||""} defaultNationalCode={user?.nationalId||""}/>; break;
+    case "tolls": content = <VehicleViolations mode="tolls" onBack={()=>navigate("home")} defaultMobile={user?.phone||""} defaultNationalCode={user?.nationalId||""}/>; break;
     case "diagnostic": content = <DiagnosticOffer onBack={()=>navigate("home")}/>; break;
     case "wallet": content = <WalletPanel onBack={() => navigate("home")} />; break;
     case "history": content = <HistoryView onBack={() => navigate("home")} onOpen={server => { const service = services.find(item => item.id === serviceForCode(server.service))!; setRequest({ service, car: server.vehicleName, problem: server.problem || "", lat: server.originLat, lng: server.originLng, server }); navigate("waiting"); }} />; break;
