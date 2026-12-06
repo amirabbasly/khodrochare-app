@@ -14,6 +14,7 @@ import {ModuleLoading} from './ModuleLoading';
 import type {HallRoute} from './hall/CarHall';
 const VehicleViolations=dynamic(()=>import('./VehicleViolationPurchase').then(module=>module.VehicleViolations),{loading:ModuleLoading});
 const DrivingScoreInquiry=dynamic(()=>import('./DrivingScoreInquiry').then(module=>module.DrivingScoreInquiry),{loading:ModuleLoading});
+const InquiryHistory=dynamic(()=>import('./InquiryHistory').then(module=>module.InquiryHistory),{loading:ModuleLoading});
 const MarketStore=dynamic(()=>import('./MarketStore').then(module=>module.MarketStore),{loading:ModuleLoading});
 const CarHall=dynamic(()=>import('./hall/CarHall').then(module=>module.CarHall),{loading:ModuleLoading});
 import { CustomerProfile } from "./CustomerProfile";
@@ -59,7 +60,8 @@ type View =
   | "waiting"
   | "diagnostic"
   | "fines"
-  | "license";
+  | "license"
+  | "inquiries";
 
 type SubmittedRequest = { service: Service; car: string; problem: string; lat: number; lng: number; server: AssistanceRequest };
 type Service = { id: ServiceId; name: string; note: string; category: string };
@@ -88,6 +90,7 @@ const services: Service[] = [
 const drawerItems: { label: string; view: View; icon: "wallet" | "history" | "market" | "auction" | "user" | "car" | "pin" | "gift" | "support" | "chat" }[] = [
   { label: "کیف پول", view: "wallet", icon: "wallet" },
   { label: "تاریخچه درخواست‌ها", view: "history", icon: "history" },
+  { label: "استعلام‌ها", view: "inquiries", icon: "history" },
   { label: "جمعه‌بازار لوازم یدکی", view: "market", icon: "market" },
   { label: "تالار فروش خودرو", view: "hall", icon: "auction" },
   { label: "چت تالار خودرو", view: "hallchat", icon: "chat" },
@@ -702,7 +705,7 @@ export default function Dashboard({hallRoute}:{hallRoute?:HallRoute}={}) {
   const [view, setView] = useState<View>(hallRoute?"hall":"home");
   useEffect(() => {
     const params = new URLSearchParams(window.location.search), target = params.get("view");
-    if (!["hall","support","reminder","market","wallet","profile","mycars","service","history","addresses","diagnostic","fines","license"].includes(target || "")) return;
+    if (!["hall","support","reminder","market","wallet","profile","mycars","service","history","addresses","diagnostic","fines","license","inquiries"].includes(target || "")) return;
     if (target!=='profile'&&target!=='diagnostic'&&!ensureProfile('/home'+window.location.search)) return;
     const timer = window.setTimeout(() => {
       if(target==='service'){const service=services.find(row=>row.id===params.get('service'));if(!service||!serviceAvailable(service))return;if(service.id==='diagnostic'){setView('diagnostic');return;}if(service.id==='fines'){setView('fines');return;}if(service.id==='license'){setView('license');return;}setSelectedService(service);}
@@ -752,6 +755,7 @@ export default function Dashboard({hallRoute}:{hallRoute?:HallRoute}={}) {
     if(next!=="home"&&next!=="profile"&&next!=="diagnostic"&&!ensureProfile(next==='hallchat'?'/hall/chat':'/home?view='+next)){setDrawerOpen(false);return;}
     if(next === "hallchat"){setDrawerOpen(false);router.push("/hall/chat");return;}
 
+    if(next!==view){const currentUrl=new URL(location.href);currentUrl.searchParams.delete("violationOrder");history.replaceState(history.state,"",currentUrl);}
     setView(next);
     setDrawerOpen(false);
     setToast("");
@@ -793,6 +797,7 @@ export default function Dashboard({hallRoute}:{hallRoute?:HallRoute}={}) {
     case "license": content = <DrivingScoreInquiry onBack={()=>navigate("home")} defaultMobile={user?.phone||""} defaultNationalCode={user?.nationalId||""}/>; break;
     case "diagnostic": content = <DiagnosticOffer onBack={()=>navigate("home")}/>; break;
     case "wallet": content = <WalletPanel onBack={() => navigate("home")} />; break;
+    case "inquiries": content = <InquiryHistory onBack={() => navigate("home")} />; break;
     case "history": content = <HistoryView onBack={() => navigate("home")} onOpen={server => { const service = services.find(item => item.id === serviceForCode(server.service))!; setRequest({ service, car: server.vehicleName, problem: server.problem || "", lat: server.originLat, lng: server.originLng, server }); navigate("waiting"); }} />; break;
     case "market": content = <MarketView onBack={() => navigate("home")} onToast={notify} />; break;
     case "hall": content = <CarHall initialRoute={hallRoute} onBack={() => navigate("home")} />; break;
