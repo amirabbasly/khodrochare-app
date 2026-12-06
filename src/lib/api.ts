@@ -145,7 +145,25 @@ export async function logout() {
     window.dispatchEvent(new Event("khodrochare:unauthorized"));
   }
 }
-export const errorMessage = (error: unknown) => error instanceof Error ? error.message : "عملیات انجام نشد؛ دوباره تلاش کنید.";
+const SAFE_FALLBACK_ERROR = "در انجام درخواست مشکلی پیش آمد؛ دوباره تلاش کنید.";
+const TECHNICAL_ERROR = /(\n\s*at\s|https?:\/\/|\/api\/|\b(?:TypeError|ReferenceError|SyntaxError|ChunkLoadError|NetworkError|AbortError)\b|\b(?:ECONN|ERR_|stack|digest|token|bearer)\b|<\/?(?:html|script|body)|\{[^}]*\}|\b\d{3}\s+(?:internal|bad gateway|service unavailable)\b)/i;
+function safeErrorText(value: unknown) {
+  if (!(value instanceof Error)) return SAFE_FALLBACK_ERROR;
+  if (value instanceof ApiError && value.status === 0) {
+    return /زمان|مهلت/.test(value.message)
+      ? "پاسخ سرور دیر رسید و زمان اتصال تمام شد؛ دوباره تلاش کنید."
+      : typeof navigator !== "undefined" && navigator.onLine === false
+        ? "اتصال اینترنت دستگاه قطع است؛ اینترنت را وصل کنید و دوباره تلاش کنید."
+        : "اتصال به سرور برقرار نشد؛ اینترنت وصل است اما ممکن است سرور موقتاً پاسخ‌گو نباشد.";
+  }
+  const message = value.message.trim();
+  if (/failed to fetch|fetch failed|networkerror|network request failed|load failed|internet/i.test(message)) return "اتصال اینترنت یا ارتباط با سرور برقرار نیست؛ اینترنت خود را بررسی کنید و دوباره تلاش کنید.";
+  if (!message || message.length > 360 || TECHNICAL_ERROR.test(message)) return SAFE_FALLBACK_ERROR;
+  if (/[\u0600-\u06ff]/.test(message)) return message;
+  return SAFE_FALLBACK_ERROR;
+}
+export const errorMessage = safeErrorText;
+export const appFailureMessage = (error: unknown) => safeErrorText(error);
 export const requestStatus = (s: AssistanceRequest["status"]) => ({ AWAITING_RESERVATION:"در انتظار پرداخت رزرو", PENDING: "در انتظار امدادگر", ACCEPTED: "امدادگر در مسیر شماست", ARRIVED: "امدادگر به مبدأ رسیده است", COMPLETED: "درخواست انجام شد", CANCELLED: "درخواست لغو شد", EXPIRED: "مهلت پذیرش درخواست تمام شد" })[s];
 export function openSocket() {
   const socket = io(SOCKET_URL, { autoConnect: false, withCredentials: true, auth: cb => cb({ token: getSession()?.token, role: APP_ROLE }) });

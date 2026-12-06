@@ -440,6 +440,13 @@ a {
   line-height: 1.8;
 }
 
+.auth-alert-backdrop{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:20px;background:rgba(13,31,43,.58);backdrop-filter:blur(5px);animation:auth-alert-fade-in .16s ease-out}
+.auth-alert{width:min(100%,420px);padding:28px 24px 22px;border:1px solid #f1dfd5;border-radius:24px;background:#fff;box-shadow:0 24px 80px rgba(8,29,42,.24);text-align:center;color:#183443;animation:auth-alert-pop-in .2s ease-out}
+.auth-alert-icon{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 14px;border-radius:50%;background:#fff1e8;color:#bd4f14;font-size:28px;font-weight:800}
+.auth-alert h2{margin:0;font-size:19px;line-height:1.7}.auth-alert p{margin:10px 0 20px;color:#526875;font-size:14px;line-height:2;overflow-wrap:anywhere}.auth-alert-close{width:100%;min-height:48px}
+@keyframes auth-alert-fade-in{from{opacity:0}to{opacity:1}}@keyframes auth-alert-pop-in{from{opacity:.7;transform:translateY(8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.auth-alert-backdrop,.auth-alert{animation:none}}
+
 .auth-divider {
   position: relative;
   display: flex;
