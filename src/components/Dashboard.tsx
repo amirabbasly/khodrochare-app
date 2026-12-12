@@ -6,6 +6,7 @@ import {WalletPanel} from "./WalletPanel";
 import {useWallet} from "@/lib/use-wallet";
 
 import Image from "next/image";
+import Link from "next/link";
 import { usePendingFeature } from "./PendingFeature";
 import { SupportTickets } from "./SupportTickets";
 import { ServiceReminders } from "./ServiceReminders";
@@ -37,6 +38,7 @@ import {InspectionChoice} from './InspectionChoice';
 import {DiagnosticOffer} from "./DiagnosticOffer";
 import {MainServiceIcon} from "./MainServiceIcon";
 import {MainServiceShortcuts} from "./MainServiceShortcuts";
+import {StoreShop} from "./StoreShop";
 import { BrandLogo, Icon } from "@/components/Icons";
 import { MiniCar } from "@/components/Artwork";
 import { LocationPickerMap, UserPinMap } from "@/components/Maps";
@@ -47,6 +49,7 @@ type View =
   | "wallet"
   | "history"
   | "market"
+  | "store"
   | "hall"
   | "hallchat"
   | "profile"
@@ -91,6 +94,7 @@ const drawerItems: { label: string; view: View; icon: "wallet" | "history" | "ma
   { label: "کیف پول", view: "wallet", icon: "wallet" },
   { label: "تاریخچه درخواست‌ها", view: "history", icon: "history" },
   { label: "استعلام‌ها", view: "inquiries", icon: "history" },
+  { label: "فروشگاه لوازم یدکی", view: "store", icon: "market" },
   { label: "جمعه‌بازار لوازم یدکی", view: "market", icon: "market" },
   { label: "تالار فروش خودرو", view: "hall", icon: "auction" },
   { label: "چت تالار خودرو", view: "hallchat", icon: "chat" },
@@ -345,7 +349,7 @@ function HomeView({
             </button>
           ))}
         </div>
-        <MainServiceShortcuts onSell={()=>onNavigate("hall")} onMarket={()=>onNavigate("market")}/>
+        <MainServiceShortcuts onSell={()=>onNavigate("hall")} onMarket={()=>onNavigate("market")} onStore={()=>onNavigate("store")}/>
       </section>
 
       <HeroSlider onService={onService} onExplore={() => document.getElementById("services")?.scrollIntoView({ behavior: "smooth" })} />
@@ -705,7 +709,7 @@ export default function Dashboard({hallRoute}:{hallRoute?:HallRoute}={}) {
   const [view, setView] = useState<View>(hallRoute?"hall":"home");
   useEffect(() => {
     const params = new URLSearchParams(window.location.search), target = params.get("view");
-    if (!["hall","support","reminder","market","wallet","profile","mycars","service","history","addresses","diagnostic","fines","license","inquiries"].includes(target || "")) return;
+    if (!["hall","support","reminder","market","store","wallet","profile","mycars","service","history","addresses","diagnostic","fines","license","inquiries"].includes(target || "")) return;
     if (target!=='profile'&&target!=='diagnostic'&&!ensureProfile('/home'+window.location.search)) return;
     const timer = window.setTimeout(() => {
       if(target==='service'){const service=services.find(row=>row.id===params.get('service'));if(!service||!serviceAvailable(service))return;if(service.id==='diagnostic'){setView('diagnostic');return;}if(service.id==='fines'){setView('fines');return;}if(service.id==='license'){setView('license');return;}setSelectedService(service);}
@@ -800,6 +804,7 @@ export default function Dashboard({hallRoute}:{hallRoute?:HallRoute}={}) {
     case "inquiries": content = <InquiryHistory onBack={() => navigate("home")} />; break;
     case "history": content = <HistoryView onBack={() => navigate("home")} onOpen={server => { const service = services.find(item => item.id === serviceForCode(server.service))!; setRequest({ service, car: server.vehicleName, problem: server.problem || "", lat: server.originLat, lng: server.originLng, server }); navigate("waiting"); }} />; break;
     case "market": content = <MarketView onBack={() => navigate("home")} onToast={notify} />; break;
+    case "store": content = <StoreShop onBack={() => navigate("home")} onMessage={notify} onMarket={()=>navigate("market")} />; break;
     case "hall": content = <CarHall initialRoute={hallRoute} onBack={() => navigate("home")} />; break;
     case "profile": content = <CustomerProfile onBack={() => navigate("home")} />; break;
     case "mycars": content = <MyCarsView onBack={() => navigate("home")} onToast={notify} />; break;
@@ -833,7 +838,7 @@ export default function Dashboard({hallRoute}:{hallRoute?:HallRoute}={}) {
       <div className={`drawer-backdrop${drawerOpen ? " is-visible" : ""}`} onClick={() => setDrawerOpen(false)} aria-hidden="true" />
       <aside className={`app-drawer${drawerOpen ? " is-open" : ""}`} aria-label="منوی اصلی" aria-hidden={!drawerOpen}>
         <div className="drawer-header"><div className="drawer-user"><Avatar name={userName} large /><div><strong>{userName}</strong><span>خودروچاره‌ای عزیز</span><small><Icon name="wallet" size={13} /> موجودی کیف پول <b>{balance.toLocaleString("fa-IR")} تومان</b></small></div></div><button type="button" className="drawer-close" onClick={() => setDrawerOpen(false)} aria-label="بستن منو"><Icon name="close" size={18} /></button><div className="drawer-header-glow" /></div>
-        <div className="drawer-content"><span className="drawer-section-label">خدمات و حساب من</span><nav className="drawer-nav">{drawerItems.map((item) => <button type="button" key={item.view} onClick={() => navigate(item.view)} className={view === item.view ? "is-current" : ""}><span className="drawer-nav-icon"><Icon name={item.icon} size={18} /></span><span>{item.label}</span><Icon name="chevron" size={15} className="drawer-arrow" /></button>)}</nav><button className="drawer-logout" type="button" onClick={logout}><span><Icon name="logout" size={18} /></span>خروج</button><div className="drawer-footer"><BrandLogo compact /><span>خودرو چاره · نسخه ۱.۰.۰</span></div></div>
+        <div className="drawer-content"><span className="drawer-section-label">خدمات و حساب من</span><nav className="drawer-nav">{drawerItems.map((item) => <button type="button" key={item.view} onClick={() => navigate(item.view)} className={view === item.view ? "is-current" : ""}><span className="drawer-nav-icon"><Icon name={item.icon} size={18} /></span><span>{item.label}</span><Icon name="chevron" size={15} className="drawer-arrow" /></button>)}<Link href="/imports/parts" onClick={()=>setDrawerOpen(false)}><span className="drawer-nav-icon"><Icon name="market" size={18}/></span><span>واردات قطعات خاص</span><Icon name="chevron" size={15} className="drawer-arrow"/></Link></nav><button className="drawer-logout" type="button" onClick={logout}><span><Icon name="logout" size={18} /></span>خروج</button><div className="drawer-footer"><BrandLogo compact /><span>خودرو چاره · نسخه ۱.۰.۰</span></div></div>
       </aside>
 
       <AssistantChat open={chatOpen} setOpen={open=>{if(open&&!ensureProfile("/home"))return;setChatOpen(open);}} />

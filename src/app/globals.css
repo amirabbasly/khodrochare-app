@@ -2080,7 +2080,8 @@ a {
   gap: 3px;
 }
 
-.drawer-nav button {
+.drawer-nav button,
+.drawer-nav>a {
   min-height: 43px;
   display: flex;
   align-items: center;
@@ -2093,6 +2094,7 @@ a {
   text-align: right;
   font-size: 11px;
   transition: background 150ms ease, color 150ms ease;
+  text-decoration:none;
 }
 
 .drawer-nav button:hover,
