@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useState} from 'react';
 import {api} from './api';
+import {safePaymentEntryUrl} from './payment-entry';
 export type Wallet={minimumGatewayAmountToman?:number;analytics?:{totalIncomeToman:number;pendingWithdrawalToman:number;transactionCount:number;balanceTrend:{date:string;valueToman:number}[]};summary?:{topupsToman:number;earningsToman:number;deductionsToman:number;spendingToman:number;balanceToman:number};balanceToman:number;sandboxBalanceToman:number;mode:'sandbox'|'live';entries:{kind?:string;id:string;amountToman:number;mode:'sandbox'|'live';createdAt:string}[]};
 export function useWallet(){
   const[data,setData]=useState<Wallet|null>(null),[error,setError]=useState('');
@@ -31,7 +32,5 @@ export function useWallet(){
 export async function startGateway(path:string,body:object){
   const result=await api<{url:string|null;mode:string}>(path,{method:'POST',body});
   if(!result.url)throw new Error('این پرداخت قبلاً انجام شده است.');
-  const url=new URL(result.url);
-  if(!['sandbox.zarinpal.com','payment.zarinpal.com','www.zarinpal.com'].includes(url.hostname)||url.protocol!=='https:'||!url.pathname.startsWith('/pg/StartPay/'))throw new Error('نشانی درگاه معتبر نیست.');
-  window.location.assign(url.href);
+  window.location.assign(safePaymentEntryUrl(result.url));
 }
