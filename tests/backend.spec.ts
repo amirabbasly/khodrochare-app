@@ -109,6 +109,8 @@ test("customer registration sends national ID and never stores a password", asyn
 test("customer repair persists before waiting and cancellation calls the server", async ({ page }) => {
   const user = makeUser("CUSTOMER");
   const { calls } = await mockBackend(page, user);
+  await page.route('**/tile.openstreetmap.org/**', route => route.abort());
+  await page.route('**/tile.openstreetmap.de/**', route => route.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/c7sAAAAASUVORK5CYII=', 'base64') }));
   await seedSession(page, user);
   await open(page, "http://localhost:3310/home");
   await page.locator(".main-service-card--roadside").click();
@@ -117,6 +119,7 @@ test("customer repair persists before waiting and cancellation calls the server"
   await fillPlate(page);
   await page.locator("textarea").first().fill("خودرو روشن نمی‌شود");
   await expect(page.locator(".leaflet-container").first()).toBeVisible();
+  await page.locator(".leaflet-container").first().click({ position: { x: 150, y: 170 } });
   await page.getByRole("button", { name: "ثبت درخواست خدمت" }).click();
   await expect(page.locator(".waiting-page")).toBeVisible();
   expect(calls.find(c => c.route === "/requests/repair")?.body).toMatchObject({ vehicleName: "پژو ۲۰۶", vehiclePlate: "12 ب 345 - 67", problem: "خودرو روشن نمی‌شود" });
@@ -190,12 +193,13 @@ test("towing selects map points, reverse resolves addresses and displays the dat
   await page.getByPlaceholder("نام خودرو", { exact: true }).fill("۲۰۶");
   await page.getByRole("option", { name: "پژو ۲۰۶ · گروه اول" }).getByRole("button").click();
   await fillPlate(page);
-  const maps = page.locator('.map-address-picker .leaflet-container');
-  await expect(maps).toHaveCount(2);
-  await maps.nth(0).click({ position: { x: 280, y: 140 } });
-  await maps.nth(1).click({ position: { x: 50, y: 130 } });
-  await expect(page.locator('.map-address-label').nth(0)).toContainText('تهران');
-  await expect(page.locator('.map-address-label').nth(1)).toContainText('خیابان');
+  const maps = page.locator(".route-map-canvas.leaflet-container");
+  await expect(maps).toHaveCount(1);
+  await maps.click({ position: { x: 140, y: 145 } });
+  await expect(page.locator(".route-step-tabs button:nth-child(2)")).toHaveClass(/is-active/);
+  await maps.click({ position: { x: 210, y: 180 } });
+  await expect(page.locator(".leaflet-route-pin")).toHaveCount(2);
+  await expect(page.locator(".route-address-list p.is-selected")).toHaveCount(2);
   await expect(page.getByRole("status").filter({ hasText: "۲٬۲۰۰٬۰۰۰" })).toBeVisible();
   await expect(page.locator(".map-coords-chip")).toHaveCount(0);
   await page.getByRole("button", { name: "ثبت درخواست خدمت" }).click();
@@ -218,6 +222,7 @@ test("server rejection keeps the customer on the request form", async ({ page })
   await fillPlate(page);
   await page.locator("textarea").first().fill("خودرو روشن نمی‌شود");
   await expect(page.locator(".leaflet-container").first()).toBeVisible();
+  await page.locator(".leaflet-container").first().click({ position: { x: 150, y: 170 } });
   await page.getByRole("button", { name: "ثبت درخواست خدمت" }).click();
   await expect(page.getByText("سرویس موقتاً در دسترس نیست؛ دوباره تلاش کنید.", { exact: true })).toBeVisible();
   await expect(page.locator(".waiting-page")).toHaveCount(0);

@@ -6,9 +6,52 @@ import { Icon } from "@/components/Icons";
 
 const TEHRAN: [number, number] = [35.6892, 51.389];
 const TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+const FALLBACK_TILE_URLS = ["https://tile.openstreetmap.de/{z}/{x}/{y}.png", "https://tile.openstreetmap.fr/hot/{z}/{x}/{y}.png"];
 const TILE_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 
 type LeafletModule = typeof import("leaflet");
+
+function addResilientTiles(L: LeafletModule, map: import("leaflet").Map) {
+  const sources = [TILE_URL, ...FALLBACK_TILE_URLS];
+  let source = 0;
+  let failures = 0;
+  let loaded = 0;
+  let layer: import("leaflet").TileLayer | null = null;
+  const attach = () => {
+    layer = L.tileLayer(sources[source], { maxZoom: 19, attribution: TILE_ATTR });
+    layer.on("tileload", () => { loaded += 1; });
+    layer.on("tileerror", () => {
+      failures += 1;
+      if (loaded === 0 && failures >= 6 && source < sources.length - 1) {
+        source += 1;
+        failures = 0;
+        loaded = 0;
+        if (layer && map.hasLayer(layer)) map.removeLayer(layer);
+        attach();
+      }
+    });
+    layer.addTo(map);
+  };
+  attach();
+  return () => { if (layer && map.hasLayer(layer)) map.removeLayer(layer); };
+}
+
+function observeMapSize(map: import("leaflet").Map, element: HTMLElement) {
+  let frame = 0;
+  const invalidate = () => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => map.invalidateSize({ pan: false, debounceMoveend: true }));
+  };
+  const observer = new ResizeObserver(invalidate);
+  observer.observe(element);
+  window.addEventListener("resize", invalidate, { passive: true });
+  invalidate();
+  return () => {
+    cancelAnimationFrame(frame);
+    observer.disconnect();
+    window.removeEventListener("resize", invalidate);
+  };
+}
 
 function brandPin(L: LeafletModule) {
   return L.divIcon({
@@ -43,7 +86,9 @@ export function LocationPickerMap({
   const mapRef = useRef<import("leaflet").Map | null>(null);
   const markerRef = useRef<import("leaflet").Marker | null>(null);
   const onPickRef=useRef(onPick);
+  const onToastRef=useRef(onToast);
   useEffect(()=>{onPickRef.current=onPick;},[onPick]);
+  useEffect(()=>{onToastRef.current=onToast;},[onToast]);
   const [locating, setLocating] = useState(false);
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
 
@@ -70,6 +115,8 @@ export function LocationPickerMap({
   useEffect(() => {
     let disposed = false;
     let clickHandler: ((e: import("leaflet").LeafletMouseEvent) => void) | null = null;
+    let stopTiles: (() => void) | null = null;
+    let stopObserving: (() => void) | null = null;
 
     async function init() {
       const L = (await import("leaflet")).default;
@@ -86,18 +133,21 @@ export function LocationPickerMap({
         attributionControl: false,
         preferCanvas: true,
       });
-      L.tileLayer(TILE_URL, { maxZoom: 19, attribution: TILE_ATTR, crossOrigin: true }).addTo(map);
+      stopTiles = addResilientTiles(L, map);
       clickHandler = (e) => dropPin(L, map, e.latlng.lat, e.latlng.lng);
       map.on("click", clickHandler);
       mapRef.current = map;
       if(autoSelectInitial)dropPin(L, map, initial[0], initial[1]);
-      window.setTimeout(() => map.invalidateSize(), 220);
+      stopObserving = observeMapSize(map, containerRef.current);
+      window.setTimeout(() => map.invalidateSize({ pan: false }), 220);
     }
 
-    init();
+    init().catch(() => { if (!disposed) onToastRef.current?.("نقشه بارگذاری نشد؛ اتصال اینترنت را بررسی کنید یا نقطه را دوباره انتخاب کنید."); });
     return () => {
       disposed = true;
       if (mapRef.current && clickHandler) mapRef.current.off("click", clickHandler);
+      stopObserving?.();
+      stopTiles?.();
       mapRef.current?.remove();
       mapRef.current = null;
       markerRef.current = null;
@@ -144,6 +194,111 @@ export function LocationPickerMap({
       </span>}
     </div>
   );
+}
+
+function routePin(L: LeafletModule, kind: "origin" | "destination") {
+  return L.divIcon({
+    className: `leaflet-route-pin leaflet-route-pin--${kind}`,
+    html: '<span class="leaflet-route-pin-dot"></span>',
+    iconSize: [34, 46],
+    iconAnchor: [17, 44],
+  });
+}
+
+export function RouteLocationPickerMap({
+  origin,
+  destination,
+  onPick,
+}: {
+  origin: { latitude: number; longitude: number } | null;
+  destination: { latitude: number; longitude: number } | null;
+  onPick: (latitude: number, longitude: number) => void;
+}) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<import("leaflet").Map | null>(null);
+  const leafletRef = useRef<LeafletModule | null>(null);
+  const originMarkerRef = useRef<import("leaflet").Marker | null>(null);
+  const destinationMarkerRef = useRef<import("leaflet").Marker | null>(null);
+  const routeRef = useRef<import("leaflet").Polyline | null>(null);
+  const onPickRef = useRef(onPick);
+  const pointsRef = useRef({ origin, destination });
+  useEffect(() => { onPickRef.current = onPick; }, [onPick]);
+
+  useEffect(() => {
+    pointsRef.current = { origin, destination };
+    const L = leafletRef.current;
+    const map = mapRef.current;
+    if (!L || !map) return;
+    const syncMarker = (point: typeof origin, kind: "origin" | "destination") => {
+      const markerRef = kind === "origin" ? originMarkerRef : destinationMarkerRef;
+      if (!point) {
+        if (markerRef.current) map.removeLayer(markerRef.current);
+        markerRef.current = null;
+        return;
+      }
+      const latLng: [number, number] = [point.latitude, point.longitude];
+      if (!markerRef.current) markerRef.current = L.marker(latLng, { icon: routePin(L, kind), keyboard: false }).addTo(map);
+      else markerRef.current.setLatLng(latLng);
+    };
+    syncMarker(origin, "origin");
+    syncMarker(destination, "destination");
+    if (origin && destination) {
+      const points: [number, number][] = [[origin.latitude, origin.longitude], [destination.latitude, destination.longitude]];
+      if (!routeRef.current) routeRef.current = L.polyline(points, { color: "#ed6a20", weight: 5, opacity: 0.85, dashArray: "10 8" }).addTo(map);
+      else routeRef.current.setLatLngs(points);
+    } else if (routeRef.current) {
+      map.removeLayer(routeRef.current);
+      routeRef.current = null;
+    }
+  }, [origin, destination]);
+
+  useEffect(() => {
+    let disposed = false;
+    let stopTiles: (() => void) | null = null;
+    let stopObserving: (() => void) | null = null;
+    let clickHandler: ((event: import("leaflet").LeafletMouseEvent) => void) | null = null;
+    async function init() {
+      const L = (await import("leaflet")).default;
+      if (disposed || !containerRef.current || mapRef.current) return;
+      const firstPoint = pointsRef.current.origin ?? pointsRef.current.destination;
+      const center: [number, number] = firstPoint ? [firstPoint.latitude, firstPoint.longitude] : TEHRAN;
+      const map = L.map(containerRef.current, { center, zoom: 12, zoomControl: true, attributionControl: false, preferCanvas: true });
+      leafletRef.current = L;
+      mapRef.current = map;
+      stopTiles = addResilientTiles(L, map);
+      const addPoint = (point: typeof pointsRef.current.origin, kind: "origin" | "destination") => {
+        if (!point) return null;
+        return L.marker([point.latitude, point.longitude], { icon: routePin(L, kind), keyboard: false }).addTo(map);
+      };
+      originMarkerRef.current = addPoint(pointsRef.current.origin, "origin");
+      destinationMarkerRef.current = addPoint(pointsRef.current.destination, "destination");
+      if (pointsRef.current.origin && pointsRef.current.destination) {
+        routeRef.current = L.polyline([
+          [pointsRef.current.origin.latitude, pointsRef.current.origin.longitude],
+          [pointsRef.current.destination.latitude, pointsRef.current.destination.longitude],
+        ], { color: "#ed6a20", weight: 5, opacity: 0.85, dashArray: "10 8" }).addTo(map);
+      }
+      clickHandler = event => onPickRef.current(event.latlng.lat, event.latlng.lng);
+      map.on("click", clickHandler);
+      stopObserving = observeMapSize(map, containerRef.current);
+      window.setTimeout(() => map.invalidateSize({ pan: false }), 220);
+    }
+    void init().catch(() => {});
+    return () => {
+      disposed = true;
+      if (mapRef.current && clickHandler) mapRef.current.off("click", clickHandler);
+      stopObserving?.();
+      stopTiles?.();
+      mapRef.current?.remove();
+      mapRef.current = null;
+      leafletRef.current = null;
+      originMarkerRef.current = null;
+      destinationMarkerRef.current = null;
+      routeRef.current = null;
+    };
+  }, []);
+
+  return <div ref={containerRef} className="map-canvas route-map-canvas" role="application" aria-label="نقشه انتخاب مبدأ و مقصد حمل خودرو" />;
 }
 
 export function TrackingMap({

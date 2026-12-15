@@ -21,7 +21,7 @@ const CarHall=dynamic(()=>import('./hall/CarHall').then(module=>module.CarHall),
 import { CustomerProfile } from "./CustomerProfile";
 import "./account-polish.css";
 import { IranPlate } from "@/components/IranPlate";
-import { MapAddressPicker } from "@/components/MapAddressPicker";
+import { RouteMapAddressPicker } from "@/components/MapAddressPicker";
 import { VehicleSearch } from "@/components/SearchFields";
 import { PaymentDialog } from "@/components/PaymentDialog";
 import {NotificationPermission} from './NotificationPermission';
@@ -575,7 +575,7 @@ function ServiceView({
                   </div>
                   <span className="map-frame-tag"><Icon name="clock" size={12} /> امداد سریع</span>
                 </div>
-                {service.id === "transport" ? <MapAddressPicker label="مبدأ حمل" onSelect={setOriginPlace} /> : <LocationPickerMap onPick={pickOrigin} onToast={onToast} />}
+                {service.id === "transport" ? <RouteMapAddressPicker onOriginSelect={setOriginPlace} onDestinationSelect={setDestinationPlace} /> : <LocationPickerMap onPick={pickOrigin} onToast={onToast} />}
                 <div className="map-frame-foot">
                   <span><Icon name="shield" size={12} /> موقعیت شما فقط برای اعزام امدادگر استفاده می‌شود</span>
                   <span><Icon name="clock" size={12} /> حداکثر ۱۵ دقیقه تا رسیدن</span>
@@ -583,7 +583,7 @@ function ServiceView({
               </div>
             </div>
           </div>
-          {service.id === "transport" && <div className="request-map"><div className="map-frame"><div className="map-frame-head"><span className="map-frame-badge"><Icon name="pin" size={15} /></span><div className="map-frame-titles"><strong>مقصد حمل خودرو</strong><small>مقصد را روی نقشه انتخاب کنید</small></div></div><MapAddressPicker label="مقصد حمل" onSelect={setDestinationPlace} /></div></div>}
+          
           {service.id === "transport" && estimateKey && <p className="form-notice" role="status">{currentEstimate?.error || (currentEstimate?.value ? `مسافت ${(currentEstimate.value.distanceMeters / 1000).toLocaleString("fa-IR", { maximumFractionDigits: 1 })} کیلومتر · مبلغ ${currentEstimate.value.priceToman === null ? "توافقی" : `${currentEstimate.value.priceToman.toLocaleString("fa-IR")} تومان`}` : "در حال محاسبه مبلغ بر اساس مدل خودرو…")}</p>}
           {entryFee?.enabled&&<p className="form-notice">{entryFee.amount!=null?`ورودی رزرو و اجرت: ${entryFee.amount.toLocaleString('fa-IR')} تومان؛ هزینه توافقی نهایی به آن اضافه می‌شود. پس از ثبت اولیه، پرداخت آنلاین رزرو لازم است.`:'مبلغ ورودی این خدمت هنوز توسط مدیر تعیین نشده است.'}</p>}
           <button className="primary-button request-submit" type="submit" disabled={busy||!!entryFee?.enabled&&entryFee.amount==null} aria-busy={busy}>ثبت درخواست خدمت <Icon name="arrow-left" size={17} /></button>
