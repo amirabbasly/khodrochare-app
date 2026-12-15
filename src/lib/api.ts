@@ -60,11 +60,14 @@ export function updateSessionUser(user: User) {
 }
 function serverMessage(status: number, data: { error?: string; issues?: { path: (string | number)[] }[] }) {
   if (status === 400 && data.issues?.length) {
-    const fields: Record<string, string> = { fullName: "نام و نام خانوادگی", phone: "شماره تماس", password: "رمز عبور (حداقل ۸ کاراکتر)", nationalId: "کد ملی", vehiclePlate: "پلاک خودرو", origin: "مبدأ", destination: "مقصد", problem: "مشکل خودرو", services: "خدمات", identityDocument: "مدرک هویتی" };
-    return `اطلاعات ${fields[String(data.issues[0].path[0])] || "فرم"} معتبر نیست.`;
+    const fields: Record<string, string> = { fullName: "نام و نام خانوادگی", phone: "شماره تماس", password: "رمز عبور (حداقل ۸ کاراکتر)", nationalId: "کد ملی", vehiclePlate: "پلاک خودرو", origin: "مبدأ", destination: "مقصد", problem: "مشکل خودرو", services: "خدمات", identityDocument: "مدرک هویتی", code:"کد تأیید پیامکی", challengeId:"درخواست تأیید شماره همراه" };
+    return `اطلاعات ${fields[String(data.issues[0].path[0])] || "فرم"} معتبر نیست؛ مقدار واردشده را بررسی کنید.`;
   }
   if (status < 500 && typeof data.error === 'string' && /[\u0600-\u06ff]/.test(data.error)) return data.error.slice(0, 1000);
   const known: Record<string, string> = {
+    "Upload a JPEG or PNG image (maximum 5 MB)": "بارگذاری مدرک انجام نشد؛ تصویر واضحی با فرمت JPG یا PNG انتخاب کنید.",
+    "File too large": "حجم تصویر از حد مجاز بیشتر است؛ تصویر را دوباره انتخاب کنید تا خودکار کم‌حجم شود.",
+    "Too many requests": "تعداد بارگذاری از این اینترنت موقتاً به سقف مجاز رسیده است؛ کمی بعد دوباره تلاش کنید.",
     "SMS provider not configured": "سرویس پیامک هنوز فعال نیست؛ هشدار داخل برنامه را بدون گزینه پیامک ثبت کنید.",
     "Market product not found": "این قطعه پیدا نشد یا دیگر فعال نیست.",
     "Market alert not found": "هشدار قیمت پیدا نشد.",
@@ -134,10 +137,56 @@ export function login(phone: string, password: string, remember = true) {
   return api<Session>(`/auth/${APP_ROLE === "CUSTOMER" ? "customers" : "drivers"}/login`, { method: "POST", auth: false, body: { phone: normalizePhone(phone), password, remember } });
 }
 export async function uploadDocument(file: File): Promise<DocumentRef> {
-  if (!["image/jpeg", "image/png"].includes(file.type) || file.size > 5 * 1024 * 1024) throw new ApiError("مدرک باید تصویر JPG یا PNG با حجم حداکثر ۵ مگابایت باشد.", 400);
-  const form = new FormData(); form.append("file", file);
-  const { id, token } = await api<DocumentRef>("/documents", { method: "POST", auth: false, body: form });
+  if (!file.type.startsWith("image/") || file.size <= 0 || file.size > 25 * 1024 * 1024) throw new ApiError("یک تصویر مدرک معتبر تا ۲۵ مگابایت انتخاب کنید.", 400);
+  const prepared = await prepareImageForUpload(file);
+  const form = new FormData(); form.append("file", prepared, prepared.name);
+  const { id, token } = await api<DocumentRef>("/documents", { method: "POST", auth: false, body: form, timeoutMs: 60000 });
   return { id, token };
+}
+
+export async function prepareImageForUpload(file: File): Promise<File> {
+  const maxEdge = 2400;
+  const targetBytes = 3 * 1024 * 1024;
+  if (file.type === "image/jpeg" && file.size <= targetBytes) return file;
+  let source: CanvasImageSource;
+  let sourceWidth: number;
+  let sourceHeight: number;
+  let releaseSource=()=>{};
+  try {
+    if (typeof createImageBitmap === "function") {
+      const bitmap=await createImageBitmap(file);
+      source=bitmap;sourceWidth=bitmap.width;sourceHeight=bitmap.height;releaseSource=()=>bitmap.close();
+    } else {
+      const url=URL.createObjectURL(file);
+      try {
+        const image=await new Promise<HTMLImageElement>((resolve,reject)=>{
+          const candidate=new Image();candidate.onload=()=>resolve(candidate);candidate.onerror=()=>reject(new Error("decode"));candidate.src=url;
+        });
+        source=image;sourceWidth=image.naturalWidth;sourceHeight=image.naturalHeight;
+      } finally { URL.revokeObjectURL(url); }
+    }
+  } catch { throw new ApiError("این تصویر در دستگاه قابل بازخوانی نیست؛ آن را به شکل JPG یا PNG ذخیره و دوباره انتخاب کنید.", 400); }
+  try {
+    const scale = Math.min(1, maxEdge / sourceWidth, maxEdge / sourceHeight);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(sourceWidth * scale));
+    canvas.height = Math.max(1, Math.round(sourceHeight * scale));
+    const context = canvas.getContext("2d", { alpha: false });
+    if (!context) throw new ApiError("آماده‌سازی تصویر ممکن نشد؛ دوباره تلاش کنید.", 400);
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(source, 0, 0, canvas.width, canvas.height);
+    let blob: Blob | null = null;
+    for (const quality of [0.92, 0.88, 0.84, 0.8]) {
+      blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/jpeg", quality));
+      if (blob && blob.size <= targetBytes) break;
+    }
+    if (!blob) throw new ApiError("فشرده‌سازی تصویر انجام نشد؛ تصویر دیگری انتخاب کنید.", 400);
+    if (file.type === "image/jpeg" && blob.size >= file.size) return file;
+    if (blob.size > 5 * 1024 * 1024) throw new ApiError("حجم تصویر هنوز زیاد است؛ یک عکس کم‌حجم‌تر انتخاب کنید.", 400);
+    const baseName = file.name.replace(/\.[^.]+$/, "") || "verification-document";
+    return new File([blob], `${baseName}.jpg`, { type: "image/jpeg", lastModified: Date.now() });
+  } finally { releaseSource(); }
 }
 export async function logout() {
   try { await api("/auth/logout", { method: "POST" }); } finally {
