@@ -7677,6 +7677,65 @@ a {
   .service-request-page .request-submit { position: sticky; bottom: max(8px, env(safe-area-inset-bottom)); z-index: 4; min-height: 52px; margin: 0 12px 8px; }
 }
 
+/* Request forms: compact, separated cards with predictable responsive columns. */
+.service-request-page{width:min(1240px,100%);margin-inline:auto;padding-inline:clamp(12px,2.2vw,28px);overflow-x:clip}
+.service-request-page .service-hero{width:100%;margin-inline:0;min-height:0;aspect-ratio:5.5/1;border-radius:20px}
+.service-request-page .service-request-card{display:grid;gap:16px;margin:18px 0 28px;padding:clamp(14px,2vw,22px);border:1px solid #e3e9ec;border-radius:22px;background:#fff;box-shadow:var(--shadow-card)}
+.service-request-page .request-heading{padding:0 2px 2px}
+.service-request-page .request-heading h2{font-size:clamp(17px,2vw,21px);line-height:1.7}
+.service-request-page .request-heading p{font-size:13px;line-height:1.8}
+.service-request-page .service-request-form{gap:14px;min-width:0}
+.service-request-page .service-request-grid{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);align-items:stretch;gap:16px}
+.service-request-page .request-fields,.service-request-page .request-map{min-width:0;padding:16px;border:1px solid #e7ecef;border-radius:18px;background:#fff;box-shadow:0 4px 16px rgba(26,48,63,.045)}
+.service-request-page .request-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:12px}
+.service-request-page .request-fields>.form-field,.service-request-page .request-fields>.search-field-group,.service-request-page .request-fields>.iran-plate-field,.service-request-page .request-fields>.form-notice,.service-request-page .request-fields>.onsite-options{grid-column:1/-1}
+.service-request-page .request-fields>*{min-width:0;max-width:100%}
+.service-request-page .request-map{display:flex;flex-direction:column;gap:0;margin:0}
+.service-request-page .request-map>.map-frame{width:100%;height:100%;min-height:390px;padding:10px;border:0;border-radius:14px;background:#f7f9fb;box-shadow:none}
+.service-request-page .request-map .map-field,.service-request-page .request-map .map-canvas{height:100%;min-height:360px;border-radius:14px}
+.service-request-page .form-notice{margin:0;line-height:1.85;overflow-wrap:anywhere}
+.service-request-page .request-submit{position:static;align-self:stretch;width:100%;min-height:52px;margin:0;border-radius:14px}
+
+@media(max-width:900px){
+  .service-request-page .service-request-grid{grid-template-columns:minmax(0,1fr);gap:14px}
+  .service-request-page .request-map{order:-1}
+  .service-request-page .request-map>.map-frame{min-height:0}
+  .service-request-page .request-map .map-field,.service-request-page .request-map .map-canvas{height:clamp(300px,43dvh,430px);min-height:300px}
+}
+@media(max-width:700px){
+  .service-request-page{padding-inline:12px}
+  .service-request-page .service-hero{display:none}
+  .service-request-page .service-request-card{gap:12px;margin:8px 0 18px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+  .service-request-page .request-heading{display:block;padding:12px 14px;border:1px solid #e3e9ec;border-radius:16px;background:#fff}
+  .service-request-page .request-heading>span{font-size:10px}
+  .service-request-page .request-heading h2{margin:4px 0;font-size:16px}
+  .service-request-page .request-heading p{margin:0;font-size:12px}
+  .service-request-page .service-request-form{gap:12px;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+  .service-request-page .service-request-grid{display:flex;flex-direction:column;gap:12px}
+  .service-request-page .request-map{order:-1;width:100%;max-width:100%;margin:0;padding:8px}
+  .service-request-page .request-map>.map-frame{position:relative;display:flex;height:auto;min-height:0;padding:0;gap:0;border-radius:12px;background:transparent}
+  .service-request-page .map-frame-head{top:10px;right:10px;left:10px;padding:8px 10px;border:1px solid #e4e8f2;border-radius:14px;background:#fff;box-shadow:0 6px 18px #172b4a18}
+  .service-request-page .map-frame-titles{min-width:0;overflow-wrap:anywhere}
+  .service-request-page .map-frame-titles small{line-height:1.6}
+  .service-request-page .map-frame .leaflet-top{top:72px;z-index:450}
+  .service-request-page .map-frame-foot{display:none}
+  .service-request-page .request-map .map-field,.service-request-page .request-map .map-canvas{height:clamp(280px,40dvh,390px);min-height:280px;border-radius:12px}
+  .service-request-page .map-locate-btn{bottom:16px}
+  .service-request-page .request-fields{grid-template-columns:minmax(0,1fr);gap:12px;padding:14px;border:1px solid #e3e9ec;border-radius:18px;background:#fff;box-shadow:0 4px 16px rgba(26,48,63,.045)}
+  .service-request-page .request-fields>*{grid-column:1/-1}
+  .service-request-page .route-address-picker{width:100%;max-width:100%;padding-inline:0}
+  .service-request-page .request-fields .check-label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid #e7ecef;border-radius:12px;background:#f8fafb;line-height:1.75}
+  .service-request-page .request-fields .check-label input{flex:0 0 auto;margin-top:4px}
+  .service-request-page .iran-plate-input{max-width:100%;margin-inline:auto}
+  .service-request-page .request-submit{position:static;min-height:52px;margin:0;border-radius:14px}
+}
+@media(max-width:380px){
+  .service-request-page{padding-inline:9px}
+  .service-request-page .request-map,.service-request-page .request-fields{padding:10px}
+  .service-request-page .request-fields{gap:10px}
+  .service-request-page .map-frame-head{right:8px;left:8px}
+}
+
 /* Active customer request: full-screen map and scrollable action sheet. */
 @media (max-width: 700px) {
   .waiting-page { position: relative; min-height: calc(100dvh - 118px); height: calc(100dvh - 118px); overflow: hidden; gap: 0; }
