@@ -1,4 +1,4 @@
-const CACHE_NAME = "khodro-chare-shell-v18";
+const CACHE_NAME = "khodro-chare-shell-v19";
 const CACHE_PREFIX = "khodro-chare-shell-v";
 const APP_SHELL = ["/offline.html", "/khodrochare-wordmark.png", "/khodrochare-symbol.png", "/fonts/Vazir.woff2", "/fonts/Vazir-Medium.woff2", "/fonts/Vazir-Bold.woff2"];
 
@@ -8,10 +8,16 @@ self.addEventListener("install", event => {
 self.addEventListener("activate", event => {
   event.waitUntil((async () => {
     const keys = (await caches.keys()).filter(key => key.startsWith(CACHE_PREFIX));
-    // Keep the preceding build's hashed chunks for tabs still using that build.
-    const previous = keys.filter(key => key !== CACHE_NAME).sort((a,b) => Number(b.slice(CACHE_PREFIX.length))-Number(a.slice(CACHE_PREFIX.length)))[0];
-    await Promise.all(keys.filter(key => key !== CACHE_NAME && key !== previous).map(key => caches.delete(key)));
+    const hadPrevious = keys.some(key => key !== CACHE_NAME);
+    await Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key)));
     await self.clients.claim();
+    for (const client of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) {
+      if (hadPrevious && new URL(client.url).pathname === '/home') {
+        await client.navigate(client.url).catch(() => undefined);
+      } else {
+        client.postMessage({ type: 'khodrochare-app-updated', version: CACHE_NAME });
+      }
+    }
   })());
 });
 self.addEventListener("fetch", event => {

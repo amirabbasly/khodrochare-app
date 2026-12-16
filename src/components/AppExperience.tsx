@@ -89,9 +89,18 @@ export function SplashGate({ children }: { children: ReactNode }) {
 export function PwaBootstrap() {
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
+    const onUpdate = (event: MessageEvent) => {
+      if (event.data?.type !== "khodrochare-app-updated") return;
+      const version = String(event.data.version || "");
+      if (!version || sessionStorage.getItem("khodrochare-pwa-version") === version) return;
+      sessionStorage.setItem("khodrochare-pwa-version", version);
+      window.location.reload();
+    };
+    navigator.serviceWorker.addEventListener("message", onUpdate);
     navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => {
       // PWA installation remains available even if service-worker registration is blocked.
     });
+    return () => navigator.serviceWorker.removeEventListener("message", onUpdate);
   }, []);
 
   return null;
