@@ -558,24 +558,26 @@ function ServiceView({
               </>}
               {onsiteCode&&<OnsiteOptions key={onsiteCode} service={onsiteCode} onConfigure={setOnsiteConfig}/>}
               {service.id === "roadside" && <p className="form-notice">ورودی تعمیر در محل برای همه خودروها ۸۰۰٬۰۰۰ تومان است. هزینه قطعات پس از بررسی خودرو جداگانه محاسبه می‌شود.</p>}
-              <label className="form-field">
+                            {entryFee?.enabled&&<p className="form-notice form-notice--reservation">{entryFee.amount!=null?`ورودی رزرو و اجرت: ${entryFee.amount.toLocaleString('fa-IR')} تومان؛ هزینه توافقی نهایی به آن اضافه می‌شود. پس از ثبت اولیه، پرداخت آنلاین رزرو لازم است.`:'مبلغ ورودی این خدمت هنوز توسط مدیر تعیین نشده است.'}</p>}
+          {service.id === "transport" && estimateKey && <p className="form-notice" role="status">{currentEstimate?.error || (currentEstimate?.value ? `مسافت ${(currentEstimate.value.distanceMeters / 1000).toLocaleString("fa-IR", { maximumFractionDigits: 1 })} کیلومتر · مبلغ ${currentEstimate.value.priceToman === null ? "توافقی" : `${currentEstimate.value.priceToman.toLocaleString("fa-IR")} تومان`}` : "در حال محاسبه مبلغ بر اساس مدل خودرو…")}</p>}
+<label className="form-field">
                 <span className="field-label">{service.id === "transport" ? "توضیحات حمل (اختیاری)" : onsiteCode?"توضیحات تکمیلی (اختیاری)":"مشکل خودرو"}</span>
                 <span className="field-control field-control--area">
                   <textarea value={problem} onChange={(event) => setProblem(event.target.value)} placeholder={onsiteCode?"زمان مناسب، شرایط محل یا توضیحات بیشتر…":"مثلاً: ماشین روشن نمی‌شود یا پنچر شده‌ام..."} rows={4} required={service.id === "roadside"} minLength={service.id === "roadside" ? 3 : undefined} maxLength={2000} />
                 </span>
               </label>
-              {entryFee?.enabled&&<p className="form-notice form-notice--reservation">{entryFee.amount!=null?`ورودی رزرو و اجرت: ${entryFee.amount.toLocaleString('fa-IR')} تومان؛ هزینه توافقی نهایی به آن اضافه می‌شود. پس از ثبت اولیه، پرداخت آنلاین رزرو لازم است.`:'مبلغ ورودی این خدمت هنوز توسط مدیر تعیین نشده است.'}</p>}
+
             </div>
             <div className="request-map">
               <div className="map-frame">
-                <div className="map-frame-head">
+                {service.id !== "transport" && <div className="map-frame-head">
                   <span className="map-frame-badge"><Icon name="pin" size={15} /></span>
                   <div className="map-frame-titles">
                     <strong>موقعیت دریافت خدمت</strong>
                     <small>{service.id === "transport" ? "مبدأ را روی نقشه انتخاب کنید؛ استان و خیابان خودکار پیدا می‌شوند" : "روی نقشه بزنید یا موقعیت خود را پیدا کنید"}</small>
                   </div>
                   <span className="map-frame-tag"><Icon name="clock" size={12} /> امداد سریع</span>
-                </div>
+                </div>}
                 {service.id === "transport" ? <RouteMapAddressPicker key={service.id} onOriginSelect={setOriginPlace} onDestinationSelect={setDestinationPlace} /> : <LocationPickerMap key={service.id} onPick={pickOrigin} onToast={onToast} />}
                 <div className="map-frame-foot">
                   <span><Icon name="shield" size={12} /> موقعیت شما فقط برای اعزام امدادگر استفاده می‌شود</span>
@@ -585,7 +587,7 @@ function ServiceView({
             </div>
           </div>
           
-          {service.id === "transport" && estimateKey && <p className="form-notice" role="status">{currentEstimate?.error || (currentEstimate?.value ? `مسافت ${(currentEstimate.value.distanceMeters / 1000).toLocaleString("fa-IR", { maximumFractionDigits: 1 })} کیلومتر · مبلغ ${currentEstimate.value.priceToman === null ? "توافقی" : `${currentEstimate.value.priceToman.toLocaleString("fa-IR")} تومان`}` : "در حال محاسبه مبلغ بر اساس مدل خودرو…")}</p>}
+
           <button className="primary-button request-submit" type="submit" disabled={busy||!!entryFee?.enabled&&entryFee.amount==null} aria-busy={busy}>ثبت درخواست خدمت <Icon name="arrow-left" size={17} /></button>
         </form>
       </section>
@@ -659,8 +661,9 @@ function WaitingView({
       </div>
 
       <section className="waiting-sheet">
-        {!!current.reservationRequiredToman&&<ReservationPayment request={current} onChanged={()=>{window.dispatchEvent(new Event('khodrochare:request-finalized'));onReservationCancelled();}}/>}
-        <p>مبلغ نهایی: {current.payment?.amountToman != null ? current.payment.amountToman.toLocaleString("fa-IR") + " تومان" : current.priceToman != null && (!["REPAIR","PERIODIC_SERVICE"].includes(current.service) || current.partsApprovedToman != null) ? (current.priceToman + (current.partsApprovedToman || 0)).toLocaleString("fa-IR") + " تومان" : "پس از تأیید قطعات یا توافق قیمت مشخص می‌شود"}</p>
+
+        
+        {!!current.reservationRequiredToman&&<div className="waiting-payment-summary"><span>ورودی رزرو</span><strong>{current.reservationRequiredToman.toLocaleString("fa-IR")} تومان · {current.status === "AWAITING_RESERVATION" ? "در انتظار پرداخت" : current.status === "CANCELLED" || current.status === "EXPIRED" ? "بازگشت به کیف پول" : "پرداخت‌شده"}</strong></div>}
         {current.pricingBreakdown?.items&&<p>{current.pricingBreakdown.items.map(item=>item.name).join("، ")}</p>}
         {current.payment?.status==="VERIFIED"&&<p role="status">{current.payment.method==="CASH"?"پرداخت در محل تأیید شد؛ تسویه شده":"پرداخت تأیید شده است."}</p>}
         <div className="waiting-timer">
@@ -669,9 +672,10 @@ function WaitingView({
           <span className="waiting-timer-sub">فاصله مستقیم امدادگر تا مبدأ · موقعیت زنده</span>
         </div>
 
-        <article className="driver-card">
+        <article className="driver-card" aria-label="??????? ???????">
           <Image src="/slides/driver-avatar.jpg" alt="امدادگر خودرو چاره" width={56} height={56} className="driver-photo" />
           <div className="driver-info">
+            <small className="driver-info-heading">اطلاعات امدادگر</small>
             <strong>{current.driverId ? current.driver?.fullName || "امدادگر درخواست شما" : "در انتظار پذیرش امدادگر"}</strong>
             <small>{requestStatus(current.status)}</small>
             <span className="driver-vehicle"><Icon name="car" size={13} /> {live.tracking.stale ? "موقعیت تازه در دسترس نیست" : current.driverId ? "موقعیت زنده امدادگر" : "هنوز امدادگری تخصیص داده نشده"}</span>
@@ -700,7 +704,10 @@ function WaitingView({
         </button>
 
         <TrustWarning />
-        {["COMPLETED", "CANCELLED", "EXPIRED"].includes(current.status) ? <button type="button" className="waiting-cancel" onClick={onBack}>بازگشت به خانه</button> : <button type="button" className="waiting-cancel" onClick={onCancel}>انصراف از درخواست</button>}
+        {!!current.reservationRequiredToman&&<ReservationPayment request={current} onPaid={()=>window.dispatchEvent(new Event("khodrochare:request-refresh"))} onCancelled={onReservationCancelled}/>}
+
+
+        {["COMPLETED", "CANCELLED", "EXPIRED"].includes(current.status) ? <button type="button" className="waiting-cancel" onClick={onBack}>بازگشت به خانه</button> : !current.reservationRequiredToman && <button type="button" className="waiting-cancel" onClick={onCancel}>انصراف از درخواست</button>}
       </section>
     </div>
   );

@@ -37,15 +37,17 @@ export function useLiveRequest(id: string, initialRequest?: AssistanceRequest) {
       finally { trackingController.abort(); running = false; }
     }
     const socket = openSocket();
+    const refreshNow = () => { void refresh(); };
     socket.on("connect", refresh);
     socket.on("request:updated", (data: AssistanceRequest) => { if (data.id === id) void refresh(); });
     socket.on("driver:location", (data: Tracking & { requestId: string }) => { if (data.requestId === id) setTracking(data); });
+    window.addEventListener("khodrochare:request-refresh", refreshNow);
     void refresh();
     const timer = window.setInterval(() => {
       setTracking(current => current.driver && Date.now() - Date.parse(current.driver.recordedAt) > 120000 ? { driver: null, stale: true } : current);
       void refresh();
     }, 5000);
-    return () => { controller.abort(); window.clearInterval(timer); socket.disconnect(); };
+    return () => { controller.abort(); window.clearInterval(timer); window.removeEventListener("khodrochare:request-refresh", refreshNow); socket.disconnect(); };
   }, [id]);
   return { request, tracking };
 }

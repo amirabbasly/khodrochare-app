@@ -7757,3 +7757,9 @@ a {
 .launch-splash:has(.splash-session-error) .splash-footer{display:none}
 @media(max-height:520px) and (min-width:600px){.splash-details:has(.splash-session-error){top:50%;left:auto;right:24px;transform:translateY(-50%);width:calc((100vw - var(--splash-symbol-size))/2 - 48px);max-width:280px}.splash-session-error{max-height:calc(100dvh - 48px);margin-top:0}}
 input[type="file"]::file-selector-button{background:#ed6a20;color:#fff;border:0;border-radius:10px;padding:12px 18px;margin-inline-end:12px;font:inherit;cursor:pointer}
+.waiting-payment-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid #cfe9dc;border-radius:13px;background:#f0faf4;color:#245f46;font-size:12px;line-height:1.7}
+.waiting-payment-summary strong{color:#176644;font-size:12px}
+.driver-info-heading{display:block;color:#71808d;font-size:10px;font-weight:700;line-height:1.5}
+.reservation-paid-summary{margin:0;padding:9px 11px;border:1px solid #cfe9dc;border-radius:11px;background:#f0faf4;color:#245f46;font-size:12px;line-height:1.8}
+.reservation-refund-button{width:100%;min-height:48px;margin-top:8px;border-radius:13px}
+@media(max-width:420px){.waiting-payment-summary{align-items:flex-start;flex-direction:column;gap:2px}.waiting-payment-summary strong{overflow-wrap:anywhere}}

@@ -4,7 +4,7 @@ import { api, errorMessage, type AssistanceRequest } from "@/lib/api";
 import { startGateway, useWallet } from "@/lib/use-wallet";
 import "./location-permission.css";
 
-export function ReservationPayment({ request, onChanged }: { request: AssistanceRequest; onChanged: () => void }) {
+export function ReservationPayment({ request, onPaid, onCancelled }: { request: AssistanceRequest; onPaid: () => void; onCancelled: () => void }) {
   const wallet = useWallet();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -56,7 +56,7 @@ export function ReservationPayment({ request, onChanged }: { request: Assistance
       await api(`/requests/${request.id}/reservation/wallet`, { method: "POST", body: { confirmed: true } });
       setWalletPaid(true);
       window.dispatchEvent(new Event("khodrochare:wallet-refresh"));
-      onChanged();
+      onPaid();
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -73,7 +73,7 @@ export function ReservationPayment({ request, onChanged }: { request: Assistance
     try {
       await api(`/requests/${request.id}/no-agreement`, { method: "POST", body: {} });
       window.dispatchEvent(new Event("khodrochare:wallet-refresh"));
-      onChanged();
+      onCancelled();
       if (awaiting) window.location.assign("tel:02182801043");
     } catch (e) {
       setError(errorMessage(e));
@@ -86,7 +86,8 @@ export function ReservationPayment({ request, onChanged }: { request: Assistance
   const content = <>
     <h3>{awaiting ? "اعزام کمتر از ۱۰ دقیقه" : "ورودی رزرو پرداخت شده"}</h3>
     <p>مبلغ ورودی رزرو و اجرت: {amount.toLocaleString("fa-IR")} تومان</p>
-    <p>این مبلغ به‌صورت بیعانه نزد شرکت به امانت می‌ماند و در صورت عدم توافق، پیش از شروع کار به کیف پول شما بازگردانده می‌شود. هزینه نهایی توافق‌شده جدا از ورودی است.</p>
+    {awaiting && <p>این مبلغ به‌صورت بیعانه نزد شرکت به امانت می‌ماند و در صورت عدم توافق، پیش از شروع کار به کیف پول شما بازگردانده می‌شود. هزینه نهایی توافق‌شده جدا از ورودی است.</p>}
+    {!awaiting && <p role="status" className="reservation-paid-summary">ورودی رزرو پرداخت شده است؛ مبلغ نهایی خدمت پس از توافق با امدادگر مشخص می‌شود.</p>}
     {awaiting && <>
       <p>تا تأیید پرداخت، درخواست برای اعزام امدادگر منتشر نمی‌شود.</p>
       {walletPaid ? <p role="status">پرداخت رزرو از کیف پول انجام شد؛ درخواست برای اعزام ثبت شده است.</p> : <>
@@ -96,7 +97,7 @@ export function ReservationPayment({ request, onChanged }: { request: Assistance
         {wallet.data && wallet.data.balanceToman < amount && <p role="status">موجودی کیف پول برای پرداخت رزرو کافی نیست؛ ابتدا کیف پول را شارژ کنید.</p>}
       </>}
     </>}
-    {!request.operationsStartedAt && ["AWAITING_RESERVATION", "PENDING", "ACCEPTED", "ARRIVED"].includes(request.status) && <button className={awaiting ? "reservation-cancel-support" : "text-link"} disabled={busy} onClick={cancel}>{awaiting ? "لغو درخواست و تماس با پشتیبانی" : "عدم توافق و بازگشت رزرو به کیف پول"}</button>}
+    {!request.operationsStartedAt && ["AWAITING_RESERVATION", "PENDING", "ACCEPTED", "ARRIVED"].includes(request.status) && <button className={awaiting ? "reservation-cancel-support" : "primary-button reservation-refund-button"} disabled={busy} onClick={cancel}>{awaiting ? "لغو درخواست و تماس با پشتیبانی" : "عدم توافق و بازگشت رزرو به کیف پول"}</button>}
     {error && <p className="form-error" role="alert">{error}</p>}
   </>;
 
