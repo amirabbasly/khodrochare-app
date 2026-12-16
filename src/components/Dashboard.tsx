@@ -564,6 +564,7 @@ function ServiceView({
                   <textarea value={problem} onChange={(event) => setProblem(event.target.value)} placeholder={onsiteCode?"زمان مناسب، شرایط محل یا توضیحات بیشتر…":"مثلاً: ماشین روشن نمی‌شود یا پنچر شده‌ام..."} rows={4} required={service.id === "roadside"} minLength={service.id === "roadside" ? 3 : undefined} maxLength={2000} />
                 </span>
               </label>
+              {entryFee?.enabled&&<p className="form-notice form-notice--reservation">{entryFee.amount!=null?`ورودی رزرو و اجرت: ${entryFee.amount.toLocaleString('fa-IR')} تومان؛ هزینه توافقی نهایی به آن اضافه می‌شود. پس از ثبت اولیه، پرداخت آنلاین رزرو لازم است.`:'مبلغ ورودی این خدمت هنوز توسط مدیر تعیین نشده است.'}</p>}
             </div>
             <div className="request-map">
               <div className="map-frame">
@@ -575,7 +576,7 @@ function ServiceView({
                   </div>
                   <span className="map-frame-tag"><Icon name="clock" size={12} /> امداد سریع</span>
                 </div>
-                {service.id === "transport" ? <RouteMapAddressPicker onOriginSelect={setOriginPlace} onDestinationSelect={setDestinationPlace} /> : <LocationPickerMap onPick={pickOrigin} onToast={onToast} />}
+                {service.id === "transport" ? <RouteMapAddressPicker key={service.id} onOriginSelect={setOriginPlace} onDestinationSelect={setDestinationPlace} /> : <LocationPickerMap key={service.id} onPick={pickOrigin} onToast={onToast} />}
                 <div className="map-frame-foot">
                   <span><Icon name="shield" size={12} /> موقعیت شما فقط برای اعزام امدادگر استفاده می‌شود</span>
                   <span><Icon name="clock" size={12} /> حداکثر ۱۵ دقیقه تا رسیدن</span>
@@ -585,7 +586,6 @@ function ServiceView({
           </div>
           
           {service.id === "transport" && estimateKey && <p className="form-notice" role="status">{currentEstimate?.error || (currentEstimate?.value ? `مسافت ${(currentEstimate.value.distanceMeters / 1000).toLocaleString("fa-IR", { maximumFractionDigits: 1 })} کیلومتر · مبلغ ${currentEstimate.value.priceToman === null ? "توافقی" : `${currentEstimate.value.priceToman.toLocaleString("fa-IR")} تومان`}` : "در حال محاسبه مبلغ بر اساس مدل خودرو…")}</p>}
-          {entryFee?.enabled&&<p className="form-notice">{entryFee.amount!=null?`ورودی رزرو و اجرت: ${entryFee.amount.toLocaleString('fa-IR')} تومان؛ هزینه توافقی نهایی به آن اضافه می‌شود. پس از ثبت اولیه، پرداخت آنلاین رزرو لازم است.`:'مبلغ ورودی این خدمت هنوز توسط مدیر تعیین نشده است.'}</p>}
           <button className="primary-button request-submit" type="submit" disabled={busy||!!entryFee?.enabled&&entryFee.amount==null} aria-busy={busy}>ثبت درخواست خدمت <Icon name="arrow-left" size={17} /></button>
         </form>
       </section>
