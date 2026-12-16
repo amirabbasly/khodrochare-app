@@ -6,7 +6,6 @@ import "maplibre-gl/dist/maplibre-gl.css";
 
 export type MapPoint = { latitude: number; longitude: number };
 const STYLE = "https://map.ir/vector/styles/main/mapir-xyz-style.json";
-const VECTOR_TILES = "https://map.ir/vector/xyz/1.0.0/Shiveh:Vector@EPSG:900913@pbf/{z}/{x}/{y}.pbf";
 const key = process.env.NEXT_PUBLIC_MAPIR_API_KEY || "";
 
 export function MapirBase({ center, zoom = 13, points = [], onPick, onCenterChange, className = "map-canvas", interactive = true, areaRadiusKm }: {
@@ -28,9 +27,8 @@ export function MapirBase({ center, zoom = 13, points = [], onPick, onCenterChan
     let observer: ResizeObserver | undefined;
     import("maplibre-gl").then(async gl => {
       if (!active || !host.current) return;
-      // Use Map.ir's official style URL directly. MapLibre then resolves its
-      // sprite, glyph and vector TileJSON URLs through transformRequest.
-      if (!active || !host.current) return;
+      // Pass the API key through MapLibre's official request transformation.
+      // This covers the style JSON, sprite, glyphs, TileJSON and .pbf requests.
       const instance = new gl.Map({
         container: host.current, style: STYLE, center: [center.longitude, center.latitude], zoom,
         attributionControl: {}, scrollZoom: interactive,
@@ -40,18 +38,20 @@ export function MapirBase({ center, zoom = 13, points = [], onPick, onCenterChan
       setReady(value => value + 1);
       instance.on("error", event => {
         const detail = String(event.error?.message || "");
-        const status = (event.error as { status?: number } | undefined)?.status;
-        const url = String((event.error as { url?: string } | undefined)?.url || "");
+        const requestError = event.error as { status?: number; url?: string; statusText?: string } | undefined;
+        const status = requestError?.status;
+        const url = requestError?.url || "URL نامشخص";
+        console.error("[map.ir] MapLibre request failed", { status, statusText: requestError?.statusText, url, message: detail });
         setMapError(status === 401 || status === 403 || /401|403|unauthorized|forbidden/i.test(detail)
-          ? `دسترسی map.ir رد شد (HTTP ${status || 401})؛ دامنهٔ مجاز کلید را بررسی کنید. ${url.includes("pbf") ? "درخواست تایل وکتوری ناموفق بود." : "درخواست استایل یا TileJSON ناموفق بود."}`
+          ? `دسترسی map.ir رد شد (HTTP ${status || 401})؛ ${url}`
           : status
-            ? `داده‌های نقشه بارگذاری نشدند (HTTP ${status})؛ وضعیت سرویس map.ir را بررسی کنید.`
-            : "داده‌های نقشه بارگذاری نشدند؛ اتصال یا مجوز دسترسی به map.ir را بررسی کنید.");
+            ? `درخواست نقشه ناموفق بود (HTTP ${status})؛ ${url}`
+            : `خطای بارگذاری map.ir: ${detail || "شبکه یا WebGL"}؛ ${url}`);
       });
       instance.on("idle", () => { if (instance.areTilesLoaded()) setMapError(""); });
       if (interactive) instance.on("click", event => callback.current?.(event.lngLat.lat, event.lngLat.lng));
       instance.on("moveend", () => { const position = instance.getCenter(); centerCallback.current?.(position.lat, position.lng); });
-      observer = new ResizeObserver(() => instance.resize());
+      observer = new ResizeObserver(() => { instance.resize(); });
       observer.observe(host.current);
       instance.once("load", () => instance.resize());
       instance.addControl(new gl.NavigationControl({ showCompass: false }), "top-left");
