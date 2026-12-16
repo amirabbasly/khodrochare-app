@@ -6,6 +6,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 
 export type MapPoint = { latitude: number; longitude: number };
 const STYLE = "https://map.ir/vector/styles/main/mapir-xyz-style.json";
+const VECTOR_TILES = "https://map.ir/vector/xyz/1.0.0/Shiveh:Vector@EPSG:900913@pbf/{z}/{x}/{y}.pbf";
 const key = process.env.NEXT_PUBLIC_MAPIR_API_KEY || "";
 
 export function MapirBase({ center, zoom = 13, points = [], onPick, onCenterChange, className = "map-canvas", interactive = true, areaRadiusKm }: {
@@ -16,6 +17,7 @@ export function MapirBase({ center, zoom = 13, points = [], onPick, onCenterChan
   const map = useRef<Map | null>(null);
   const markers = useRef<Marker[]>([]);
   const [ready, setReady] = useState(0);
+  const [mapError, setMapError] = useState("");
   const callback = useRef(onPick);
   const centerCallback = useRef(onCenterChange);
   useEffect(() => { callback.current = onPick; }, [onPick]);
@@ -24,21 +26,36 @@ export function MapirBase({ center, zoom = 13, points = [], onPick, onCenterChan
     if (!host.current || !key) return;
     let active = true;
     let observer: ResizeObserver | undefined;
-    import("maplibre-gl").then(gl => {
+    import("maplibre-gl").then(async gl => {
+      if (!active || !host.current) return;
+      const styleResponse = await fetch(STYLE, { headers: { "x-api-key": key, "Mapir-SDK": "reactjs" } });
+      if (!styleResponse.ok) throw new Error(`Map.ir style HTTP ${styleResponse.status}`);
+      const style = await styleResponse.json() as import("maplibre-gl").StyleSpecification;
+      // The published TileJSON has nonstandard bounds/mask metadata. Supplying
+      // the documented vector tile template directly guarantees tile requests.
+      style.sources.group = { type: "vector", tiles: [VECTOR_TILES], minzoom: 0, maxzoom: 20 };
       if (!active || !host.current) return;
       const instance = new gl.Map({
-        container: host.current, style: STYLE, center: [center.longitude, center.latitude], zoom,
+        container: host.current, style, center: [center.longitude, center.latitude], zoom,
         attributionControl: {}, scrollZoom: interactive,
         transformRequest: (url) => ({ url, headers: { "x-api-key": key, "Mapir-SDK": "reactjs" } }),
       });
       map.current = instance;
       setReady(value => value + 1);
+      instance.on("error", event => {
+        const detail = String(event.error?.message || "");
+        setMapError(/401|403|unauthorized|forbidden/i.test(detail)
+          ? "دسترسی به کاشی‌های نقشه رد شد؛ کلید map.ir و دامنهٔ مجاز این اپ را بررسی کنید."
+          : "کاشی‌های نقشه بارگذاری نشدند؛ اتصال به map.ir را بررسی کنید.");
+      });
+      instance.on("idle", () => { if (instance.areTilesLoaded()) setMapError(""); });
       if (interactive) instance.on("click", event => callback.current?.(event.lngLat.lat, event.lngLat.lng));
       instance.on("moveend", () => { const position = instance.getCenter(); centerCallback.current?.(position.lat, position.lng); });
       observer = new ResizeObserver(() => instance.resize());
       observer.observe(host.current);
+      instance.once("load", () => instance.resize());
       instance.addControl(new gl.NavigationControl({ showCompass: false }), "top-left");
-    });
+    }).catch(() => setMapError("نمایش نقشه در این دستگاه ممکن نشد؛ صفحه را تازه‌سازی کنید."));
     return () => { active = false; observer?.disconnect(); map.current?.remove(); map.current = null; markers.current = []; };
   }, []); // Keep the map instance while coordinates change.
   useEffect(() => {
@@ -101,6 +118,6 @@ export function MapirBase({ center, zoom = 13, points = [], onPick, onCenterChan
     };
     if (instance.isStyleLoaded()) update(); else instance.once("load", update);
   }, [points, ready]);
-  return key ? <div ref={host} className={className} role="application" aria-label="نقشه مپ" /> : <div className={className} role="alert">کلید نقشه map.ir در تنظیمات برنامه ثبت نشده است.</div>;
+  return key ? <><div ref={host} className={className} role="application" aria-label="نقشه مپ" />{mapError && <p className="mapir-error" role="alert">{mapError}</p>}</> : <div className={className} role="alert">کلید نقشه map.ir در تنظیمات برنامه ثبت نشده است.</div>;
 }
 

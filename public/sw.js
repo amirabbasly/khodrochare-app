@@ -1,4 +1,4 @@
-const CACHE_NAME = "khodro-chare-shell-v19";
+const CACHE_NAME = "khodro-chare-shell-v20";
 const CACHE_PREFIX = "khodro-chare-shell-v";
 const APP_SHELL = ["/offline.html", "/khodrochare-wordmark.png", "/khodrochare-symbol.png", "/fonts/Vazir.woff2", "/fonts/Vazir-Medium.woff2", "/fonts/Vazir-Bold.woff2"];
 
