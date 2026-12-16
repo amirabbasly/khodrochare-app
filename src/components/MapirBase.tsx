@@ -28,15 +28,11 @@ export function MapirBase({ center, zoom = 13, points = [], onPick, onCenterChan
     let observer: ResizeObserver | undefined;
     import("maplibre-gl").then(async gl => {
       if (!active || !host.current) return;
-      const styleResponse = await fetch(STYLE, { headers: { "x-api-key": key, "Mapir-SDK": "reactjs" } });
-      if (!styleResponse.ok) throw new Error(`Map.ir style HTTP ${styleResponse.status}`);
-      const style = await styleResponse.json() as import("maplibre-gl").StyleSpecification;
-      // The published TileJSON has nonstandard bounds/mask metadata. Supplying
-      // the documented vector tile template directly guarantees tile requests.
-      style.sources.group = { type: "vector", tiles: [VECTOR_TILES], minzoom: 0, maxzoom: 20 };
+      // Use Map.ir's official style URL directly. MapLibre then resolves its
+      // sprite, glyph and vector TileJSON URLs through transformRequest.
       if (!active || !host.current) return;
       const instance = new gl.Map({
-        container: host.current, style, center: [center.longitude, center.latitude], zoom,
+        container: host.current, style: STYLE, center: [center.longitude, center.latitude], zoom,
         attributionControl: {}, scrollZoom: interactive,
         transformRequest: (url) => ({ url, headers: { "x-api-key": key, "Mapir-SDK": "reactjs" } }),
       });
@@ -44,9 +40,13 @@ export function MapirBase({ center, zoom = 13, points = [], onPick, onCenterChan
       setReady(value => value + 1);
       instance.on("error", event => {
         const detail = String(event.error?.message || "");
-        setMapError(/401|403|unauthorized|forbidden/i.test(detail)
-          ? "دسترسی به کاشی‌های نقشه رد شد؛ کلید map.ir و دامنهٔ مجاز این اپ را بررسی کنید."
-          : "کاشی‌های نقشه بارگذاری نشدند؛ اتصال به map.ir را بررسی کنید.");
+        const status = (event.error as { status?: number } | undefined)?.status;
+        const url = String((event.error as { url?: string } | undefined)?.url || "");
+        setMapError(status === 401 || status === 403 || /401|403|unauthorized|forbidden/i.test(detail)
+          ? `دسترسی map.ir رد شد (HTTP ${status || 401})؛ دامنهٔ مجاز کلید را بررسی کنید. ${url.includes("pbf") ? "درخواست تایل وکتوری ناموفق بود." : "درخواست استایل یا TileJSON ناموفق بود."}`
+          : status
+            ? `داده‌های نقشه بارگذاری نشدند (HTTP ${status})؛ وضعیت سرویس map.ir را بررسی کنید.`
+            : "داده‌های نقشه بارگذاری نشدند؛ اتصال یا مجوز دسترسی به map.ir را بررسی کنید.");
       });
       instance.on("idle", () => { if (instance.areTilesLoaded()) setMapError(""); });
       if (interactive) instance.on("click", event => callback.current?.(event.lngLat.lat, event.lngLat.lng));
