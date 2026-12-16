@@ -5,8 +5,7 @@ import type { Map, Marker } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 export type MapPoint = { latitude: number; longitude: number };
-const STYLE = "https://map.ir/vector/styles/main/mapir-xyz-style.json";
-const key = process.env.NEXT_PUBLIC_MAPIR_API_KEY || "";
+const STYLE = "/api/mapir/styles/main/mapir-xyz-style.json";
 
 export function MapirBase({ center, zoom = 13, points = [], onPick, onCenterChange, className = "map-canvas", interactive = true, areaRadiusKm }: {
   center: MapPoint; zoom?: number; points?: Array<{ point: MapPoint; kind?: string; draggable?: boolean }>;
@@ -22,7 +21,7 @@ export function MapirBase({ center, zoom = 13, points = [], onPick, onCenterChan
   useEffect(() => { callback.current = onPick; }, [onPick]);
   useEffect(() => { centerCallback.current = onCenterChange; }, [onCenterChange]);
   useEffect(() => {
-    if (!host.current || !key) return;
+    if (!host.current) return;
     let active = true;
     let observer: ResizeObserver | undefined;
     import("maplibre-gl").then(async gl => {
@@ -33,7 +32,13 @@ export function MapirBase({ center, zoom = 13, points = [], onPick, onCenterChan
       const instance = new gl.Map({
         container: host.current, style: STYLE, center: [center.longitude, center.latitude], zoom,
         attributionControl: {}, scrollZoom: interactive,
-        transformRequest: (url) => ({ url, headers: { "x-api-key": key, "Mapir-SDK": "reactjs" } }),
+        transformRequest: (url) => {
+          const request = new URL(url, window.location.href);
+          if ((request.hostname === "map.ir" || request.hostname === "www.map.ir") && request.pathname.startsWith("/vector/")) {
+            return { url: `${window.location.origin}/api/mapir/${request.pathname.slice("/vector/".length)}${request.search}` };
+          }
+          return { url };
+        },
       });
       map.current = instance;
       setReady(value => value + 1);
@@ -119,6 +124,6 @@ export function MapirBase({ center, zoom = 13, points = [], onPick, onCenterChan
     };
     if (instance.isStyleLoaded()) update(); else instance.once("load", update);
   }, [points, ready]);
-  return key ? <><div ref={host} className={className} role="application" aria-label="نقشه مپ" />{mapError && <p className="mapir-error" role="alert">{mapError}</p>}</> : <div className={className} role="alert">کلید نقشه map.ir در تنظیمات برنامه ثبت نشده است.</div>;
+  return <><div ref={host} className={className} role="application" aria-label="نقشه مپ" />{mapError && <p className="mapir-error" role="alert">{mapError}</p>}</>;
 }
 
