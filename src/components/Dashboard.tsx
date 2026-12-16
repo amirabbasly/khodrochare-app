@@ -574,7 +574,7 @@ function ServiceView({
                   <span className="map-frame-badge"><Icon name="pin" size={15} /></span>
                   <div className="map-frame-titles">
                     <strong>موقعیت دریافت خدمت</strong>
-                    <small>{service.id === "transport" ? "مبدأ را روی نقشه انتخاب کنید؛ استان و خیابان خودکار پیدا می‌شوند" : "روی نقشه بزنید یا موقعیت خود را پیدا کنید"}</small>
+                    <small>روی نقشه بزنید یا موقعیت خود را پیدا کنید</small>
                   </div>
                   <span className="map-frame-tag"><Icon name="clock" size={12} /> امداد سریع</span>
                 </div>}
