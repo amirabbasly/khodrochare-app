@@ -29,6 +29,7 @@ export function MapirBase({ center, zoom = 13, points = [], onPick, onCenterChan
       if (!active || !host.current) return;
       // Pass the API key through MapLibre's official request transformation.
       // This covers the style JSON, sprite, glyphs, TileJSON and .pbf requests.
+      gl.setWorkerUrl("/maplibre-gl-worker.mjs");
       const instance = new gl.Map({
         container: host.current, style: STYLE, center: [center.longitude, center.latitude], zoom,
         attributionControl: {}, scrollZoom: interactive,
