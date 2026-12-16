@@ -7,7 +7,7 @@ export function AppZoomGuard() {
   useEffect(() => {
     const options: AddEventListenerOptions = { capture: true, passive: false };
     const inMap = (target: EventTarget | null) =>
-      target instanceof Element && Boolean(target.closest(".maplibregl-map"));
+      target instanceof Element && Boolean(target.closest(".leaflet-container"));
     const cancel = (event: Event) => {
       if (event.cancelable) event.preventDefault();
     };

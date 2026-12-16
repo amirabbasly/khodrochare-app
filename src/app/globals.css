@@ -6880,9 +6880,6 @@ a {
     radial-gradient(circle at 72% 72%, rgba(244, 119, 37, 0.1), transparent 46%),
     #eef3f6;
 }
-.mapir-pin{display:block;width:24px;height:24px;border:5px solid #fff;border-radius:50% 50% 50% 4px;background:#ed6a20;box-shadow:0 2px 12px #13233177;transform:rotate(-45deg)}
-.mapir-pin--destination{background:#315cc5}.mapir-pin--driver{background:#22a66b}
-.mapir-error{margin:6px 0;padding:8px 12px;border:1px solid #ecb6aa;border-radius:10px;color:#9e3628;background:#fff3ef;font-size:12px;line-height:1.8}
 
 .map-vpn-warning {
   position: absolute;
