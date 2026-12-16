@@ -6870,6 +6870,34 @@ a {
   box-sizing: border-box;
 }
 
+.service-request-page .request-fields > .form-field,
+.service-request-page .request-fields > .search-field-group,
+.service-request-page .request-fields > .iran-plate-field,
+.service-request-page .request-fields > .form-notice {
+  width: 100%;
+  max-width: 100%;
+}
+
+.service-request-page .iran-plate-input {
+  width: 100%;
+  margin-inline: auto;
+}
+
+.service-request-page .address-results,
+.service-request-page .address-results button {
+  width: 100%;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.service-request-page .request-fields .check-label {
+  min-width: 0;
+  max-width: 100%;
+  align-items: flex-start;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
 .route-map-canvas,
 .map-frame .map-canvas {
   display: block;
@@ -7636,12 +7664,16 @@ a {
   .service-request-page .service-request-grid { display: flex; flex-direction: column; gap: 0; }
   .service-request-page .request-map { order: -1; align-self: stretch; width: calc(100% + 32px); max-width: calc(100% + 32px); margin: 0 -16px; }
   .service-request-page .route-address-picker { width: 100%; max-width: 100%; padding-inline: 12px; }
-  .service-request-page .request-map > .map-frame { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; gap: 0; }
-  .service-request-page .map-frame-head { position: absolute; top: 12px; right: 12px; left: 12px; z-index: 600; padding: 8px 10px; border: 1px solid #e4e8f2; border-radius: 16px; background: #fff; box-shadow: 0 8px 20px #172b4a18; }
+  .service-request-page .request-map > .map-frame { position: relative; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; gap: 0; }
+  .service-request-page .map-frame-head { position: absolute; top: 12px; right: 12px; left: 12px; z-index: 600; min-width: 0; padding: 8px 10px; border: 1px solid #e4e8f2; border-radius: 16px; background: #fff; box-shadow: 0 8px 20px #172b4a18; }
+  .service-request-page .map-frame-titles { min-width: 0; overflow-wrap: anywhere; }
+  .service-request-page .map-frame-titles small { line-height: 1.6; }
+  .service-request-page .map-frame .leaflet-top { top: 78px; z-index: 450; }
   .service-request-page .map-frame-foot { display: none; }
   .service-request-page .map-frame .map-field { height: min(52dvh, 530px); min-height: 340px; border: 0; border-radius: 0; }
   .service-request-page .map-frame .map-canvas { height: min(52dvh, 530px); min-height: 340px; }
-  .service-request-page .request-fields { position: relative; z-index: 2; margin: -20px -16px 0; padding: 22px 16px 18px; border: 1px solid #e8edf2; border-radius: 26px 26px 0 0; background: #fff; box-shadow: 0 -10px 28px #233a5112; }
+  .service-request-page .map-locate-btn { bottom: 52px; }
+  .service-request-page .request-fields { position: relative; z-index: 2; align-self: center; width: 100%; max-width: 100%; min-width: 0; margin: -20px 0 0; padding: 22px 16px 18px; border: 1px solid #e8edf2; border-radius: 26px 26px 0 0; background: #fff; box-shadow: 0 -10px 28px #233a5112; }
   .service-request-page .request-submit { position: sticky; bottom: max(8px, env(safe-area-inset-bottom)); z-index: 4; min-height: 52px; margin: 0 12px 8px; }
 }
 
