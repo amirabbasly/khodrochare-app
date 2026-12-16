@@ -835,7 +835,7 @@ export default function Dashboard({hallRoute}:{hallRoute?:HallRoute}={}) {
 
   return (
     <div className="app-frame" dir="rtl">
-      {user && <><NotificationPermission/><UnfinishedRequestNotice request={unfinished.request} open={unfinished.open} onClose={()=>unfinished.setOpen(false)} onContinue={server=>{const service=services.find(item=>item.id===serviceForCode(server.service))!;setRequest({service,car:server.vehicleName,problem:server.problem||'',lat:server.originLat,lng:server.originLng,server});navigate('waiting');}}/><LocationPermissionModal /><LocationTelemetry /></>}
+      {user && <><NotificationPermission/><UnfinishedRequestNotice request={unfinished.request} open={unfinished.open && !(view === "service" && !!unfinished.request && serviceForCode(unfinished.request.service) === selectedService.id)} onClose={()=>unfinished.setOpen(false)} onContinue={server=>{const service=services.find(item=>item.id===serviceForCode(server.service))!;setRequest({service,car:server.vehicleName,problem:server.problem||'',lat:server.originLat,lng:server.originLng,server});navigate('waiting');}}/><LocationPermissionModal /><LocationTelemetry /></>}
       <header className="app-header">
         <div className="app-header-inner">
           <div className="header-menu-wrap"><button className={`menu-button${drawerOpen ? " menu-button--active" : ""}`} type="button" onClick={() => setDrawerOpen(true)} aria-label="باز کردن منو"><span /><span /><span /></button><span className="menu-word">منو</span></div>
